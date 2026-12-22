@@ -59,7 +59,7 @@
   const rock = (s) => [['R1', { url: IMG + s + '-lava.jpg' }], ['R2', { url: IMG + s + '-night.jpg' }], ['R3', { url: IMG + s + '-form.jpg' }]];
   const NEED = { ring: [['portal'], ['L', 'A', 'C']], word: [['portal'], ['B', 'N']], man: [['portal'], ['M']], valley: [['valley'], ['L', 'M', 'S', 'E', 'K', 'X4', 'R1', 'R2', 'R3', 'T', 'Y', 'W', 'Q']], film: [['film'], ['L', 'E']] };
   if (!G.dead && !G.quiet) NEED.ring[0] = ['portal', 'valley', 'film'];        // a browser that stops the page while it builds: let it do all of that in the dark, before the ring is lit
-  const has = (k) => G.has(...NEED[k]);
+  const has = (k) => !G.dead && G.has(...NEED[k]);
   let shape = cut(), turning = false, warmed = false, gauged = false, asked = 0;
   const pic = (n, f, o) => G.picture(n, Object.assign({ url: IMG + f }, o));
   // fetched in the order they are needed, and nothing else on the line until the ring is lit
@@ -112,7 +112,7 @@
     if (flat ? Loops.ready() : has('ring')) clock += Math.min(0.5, real);
     if (!flat && !been) { if (!has('word')) clock = Math.min(clock, 2.7); if (!has('man')) clock = Math.min(clock, 6.0); }
     // left alone, it comes up in its own time. Scrolled, it comes up as fast or as slowly as the scrolling
-    { const s = goal / 0.42, w1 = Math.max(smooth(2.7, 4.9, clock), has('word') || flat ? smooth(0.02, 0.45, s) : 0), m1 = Math.max(smooth(6.0, 8.7, clock), has('man') || flat ? smooth(0.42, 1, s) : 0), k = 1 - Math.exp(-dt * 7); lit = Math.max(clamp(clock / 2.5), smooth(0, 0.25, s)); word += (w1 - word) * k; man += (m1 - man) * k; if (w1 === 1 && word > 0.995) word = 1; if (m1 === 1 && man > 0.995) man = 1; if (been) word = man = 1; }
+    { const s = goal / 0.42, w1 = Math.max(smooth(2.7, 4.9, clock), flat || has('word') ? smooth(0.02, 0.45, s) : 0), m1 = Math.max(smooth(6.0, 8.7, clock), flat || has('man') ? smooth(0.42, 1, s) : 0), k = 1 - Math.exp(-dt * 7); lit = Math.max(clamp(clock / 2.5), smooth(0, 0.25, s)); word += (w1 - word) * k; man += (m1 - man) * k; if (w1 === 1 && word > 0.995) word = 1; if (m1 === 1 && man > 0.995) man = 1; if (been) word = man = 1; }
     if (!flat && !warmed && clock > 1 && has('valley')) { warmed = true; look(); G.warm('valley', valley); }
     if (!flat && warmed && !gauged && clock > 1.3 && goal < 0.05) { gauged = true; const k = [y, rise, cool]; y = top.elouise + 1; rise = 0.9; cool = 1; look(); G.gauge('valley', (set) => { valley(set); set('ex', 1); }, Math.max(tickAt || 16.7, G.held)); [y, rise, cool] = k; look(); }
 
