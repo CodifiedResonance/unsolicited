@@ -1,0 +1,15 @@
+/* What is in the river.
+   risen: 0 = still under, 1 = standing clear of the lava. Change that one number as a film gets made and it climbs.
+   A name brings a film up to the front. Without one, it stays a broken edge in the flow.
+   at: [left/right, distance], in metres from where you stand. w: how wide it is. */
+window.RIVER = {
+  since: '2026-12-22',
+  creep: 0.0012, // how far everything unnamed climbs each day, on its own, up to `most`
+  hero: { id: 'elouise', name: 'Elouise', kind: 'Film', state: 'In development', risen: 0.9, line: ['We didn’t know it was the end.', 'We just knew the sky had changed.'] },
+  under: [
+    { at: [-1.5, 24.4], w: 4.2, risen: 0.62, most: 0.95 },
+    { at: [-6.3, 30.0], w: 4.6, risen: 0.70, most: 0.95 },
+    { at: [8.0, 47.0], w: 6.0, risen: 0.74, most: 0.95 },
+    { at: [11.6, 63.0], w: 7.5, risen: 0.66, most: 0.95 }
+  ]
+};
