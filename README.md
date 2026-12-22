@@ -12,18 +12,24 @@ Everything served lives in `public/`:
 - `js/scenes.js` draws the three places: the ring, the valley, Elouise's world.
 - `js/engine.js` is the WebGL2 underneath. One canvas. It keeps the picture smooth first and sharp second, and builds everything again if a phone or laptop takes the graphics away.
 - `js/flow.js` is the course of the river and the colours of its heat.
-- `js/loops.js` plays the filmed version, for a machine that will not draw the place live.
+- `js/loops.js` is the filmed version, for a machine that will not draw the place live. Each part is filmed by itself and it moves them from the scroll.
 - `js/check.js` is the check panel, below.
 - `js/sound.js` is the sound. It is put away for now: nothing loads it.
 - `img/` holds the pictures, the rock (lit once for each light), the lava's skin, and a still of each place.
-- `loops/` holds the filmed version, in a wide cut and a tall one.
+- `parts/` holds the filmed parts, in a wide cut and a tall one: the ring, the river, the slab, her world.
 
 Nothing loads from anywhere else.
+
+## The rule: the scroll is the hand
+
+Where the camera is, how far the ring has opened and how far a title is out of the lava all come straight from the scroll position. No easing, no speed limits, no clips that play through. Stop anywhere and it stays there, still burning. Only two things run by themselves: the opening, if nobody touches it, and a title cooling once it is clear.
+
+Before the end, whatever is standing goes back down into the lava. The last view is the volcano, the river and the studio line.
 
 ## Who gets what
 
 - **Live**: anything with working WebGL2.
-- **Filmed**: no WebGL2, graphics that are only being imitated, or a machine that cannot keep up at the smallest size. The same place, on film, taken from the live version. AV1 in ten bits, or H.264 (`-h264`) where a browser cannot play that.
+- **Filmed**: no WebGL2, graphics that are only being imitated, or a machine that cannot keep up at the smallest size. The same place and the same scroll, made of filmed parts. AV1 in ten bits, or H.264 (`-h264`) where a browser cannot play that.
 - **Calmer**: a computer set to reduce motion gets the live version at 0.6 speed, and dissolves through the ring where everybody else walks.
 
 If the wall, the camera, the river or Elouise's frame changes, the films and stills need taking again.

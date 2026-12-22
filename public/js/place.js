@@ -73,12 +73,13 @@
   const more = () => { if (asked === 0 || (asked === 1 && has('ring')) || (asked === 2 && G.has([], ['N', 'B', 'M']))) ask[asked++](); };
   if (!G.dead) more();
   G.onlost = () => { warmed = false; };
+  const standing = () => { if (go > 0 && !calm.matches) { const p = toScreen(manBox[0], manBox[3]), q = toScreen(manBox[2], manBox[1]); return [p[0] / vw, p[1] / vh, q[0] / vw, q[1] / vh]; } const hw = ringHalf(), cy = ringAt(), a = vw / vh, sx = (p) => 0.5 + p / (2 * hw), sy = (p) => cy + p * a / (2 * hw); return [sx(CUT[0]), sy(CUT[1]), sx(CUT[2]), sy(CUT[3])]; };
   const ring = (set) => {
     const [gc, cs] = WALL[shape]; set('gc', gc[0], gc[1], gc[2]); set('cs', cs[0], cs[1], cs[2]);
-    const hw = ringHalf(), cy = ringAt(), a = vw / vh, sx = (p) => 0.5 + p / (2 * hw), sy = (p) => cy + p * a / (2 * hw);
+    const hw = ringHalf(), cy = ringAt();
     set('hw', hw); set('cy', cy); set('zoom', calm.matches ? 1 : zoomAt(go)); set('solid', solid() + 0.01); set('lightup', lit); set('word', word); set('man', man); set('go', go); set('fade', calm.matches ? smooth(0.15, 0.85, go) : smooth(0.86, 1, go));
     // once the wall starts to go, he is carried by the valley's camera instead: same place, same size, then smaller
-    let r = [sx(CUT[0]), sy(CUT[1]), sx(CUT[2]), sy(CUT[3])]; if (go > 0 && !calm.matches) { const p = toScreen(manBox[0], manBox[3]), q = toScreen(manBox[2], manBox[1]); r = [p[0] / vw, p[1] / vh, q[0] / vw, q[1] / vh]; } set('mr', r[0], r[1], r[2], r[3]);
+    const r = standing(); set('mr', r[0], r[1], r[2], r[3]);
   };
   const valley = (set) => {
     const b = BOX[shape]; set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', calm.matches ? 1 : smooth(0.26, 1, go)); set('rise', rise); set('cool', cool); set('film', 1); set('peak', cam.peak);
@@ -103,9 +104,9 @@
     const real = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.1, real); if (last) G.pace && G.pace(now - last, tickAt || 16.7); last = now;
     if (!G.dead && !G.lost) { G.pump(); if (asked < 3) more(); }
     // if the graphics were taken away and given back, the filmed version stays until the live one is whole again
-    // nobody is left standing at the ring: if the valley is still being built six seconds after somebody wants to go in, they go in on film, and the live one takes over when it is whole
+    // nobody is left standing at the ring: if the valley is still being built a moment after somebody wants to go in, they go in on film, and the live one takes over when it is whole
     kept = !flat && man >= 1 && scrollY / vh > 0.46 && !has('valley') ? kept + real : 0;
-    const able = !G.dead && !G.lost && !G.slow && kept < 6, live = able && (!flat || (has('ring') && ((y < 0.46 && goal <= 0.46) || has('valley')))); if (live === flat) { flat = !live; doc.classList.toggle('flat', flat); if (flat) { clock = clock < 6 ? 0 : Math.max(clock, 8.7); Loops.on(cut(), clock > 0); } else Loops.off(); }        // the film of the opening runs from its first frame, or not at all
+    const able = !G.dead && !G.lost && !G.slow && kept < 2.5, live = able && (!flat || (has('ring') && ((y < 0.46 && goal <= 0.46) || has('valley')))); if (live === flat) { flat = !live; doc.classList.toggle('flat', flat); if (flat) Loops.on(cut()); else Loops.off(); }
 
     /* the opening: an empty ring, then its name, then him. Scrolling hurries it; nothing skips it */
     goal = scrollY / vh; if (first && goal > 0.9) { first = false; been = true; clock = 99; }        // back again, half way down, or a link straight to her: he has already been
@@ -118,7 +119,7 @@
 
     /* the camera is where the page is. Exactly, at every point, up or down */
     const ready = man > 0.6 && (flat || (has('valley') && warmed)); if (!ready && y <= HOLD) cap = HOLD; else if (cap < 90) { cap += dt * 1.1; if (cap >= goal) cap = 99; }
-    y = Math.min(goal, cap, flat ? Loops.reach(goal) : 99);
+    y = Math.min(goal, cap);
     if (been) { y = goal; if (ready) been = false; }        // nothing to walk through: be there
     go = clamp((y - 0.10) / (top.valley + 0.14)) * man; look();
 
@@ -138,13 +139,13 @@
       if (!shown) { shown = true; $('#c').classList.add('live'); const q = idle.sort((a, b) => a - b)[1]; if (idle.length > 7 && q > 26) G.held = q; }   // slow before there was anything to draw: the browser is holding the page back
       if (tall() !== (shape === 'tall') && !turning && has('valley')) { turning = true; const s = cut(); G.swap([wall(s), ...rock(s)], () => { shape = s; turning = false; }); }
     } else if (shown && !flat) { shown = false; $('#c').classList.remove('live'); }
-    if (flat) { shown = false; $('#c').classList.remove('live'); Loops.show(world > 0.5 ? 'inside' : y < (Loops.now === 'ring' ? 0.50 : 0.47) ? 'ring' : y < top.elouise - 0.8 ? 'valley' : y < top.under - 0.45 ? 'elouise' : y < top.sky - 0.55 ? 'under' : 'end', clock, goal); }
+    if (flat) { if (Loops.shape !== cut()) Loops.on(cut()); shown = false; $('#c').classList.remove('live'); if (Loops.ready() || clock > 0) Loops.draw({ lit, word, man, go, zoom: calm.matches ? 1 : zoomAt(go), hw: ringHalf(), cy: ringAt(), solid: solid() + 0.01, cam, rise, cool, world, from, him: standing(), calm: calm.matches }); }
 
     /* the words, and what can be touched */
     const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.01, 0.16, Math.max(y, Math.min(goal, 0.2)))))); css('.enter', 'visibility', y > 0.17 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
     css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y)))); css('footer', 'opacity', n3(smooth(top.sky - 0.75, top.sky - 0.2, y)));
     doc.classList.toggle('past', y > 1.25); doc.classList.toggle('end', y > top.sky - 0.6); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
-    const near = y > top.under - 0.7 && y < top.sky - 0.6 && !flat && !opening, slabAt = near && picRect();
+    const near = y > top.under - 0.7 && y < top.sky - 0.6 && !opening, slabAt = near && picRect();
     forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
   };
   requestAnimationFrame(tick);
