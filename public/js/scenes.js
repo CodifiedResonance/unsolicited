@@ -66,7 +66,7 @@ void main(){
   /* 2. The valley. One river, a quiet mountain, somebody on a rock. */
   valley: `
 uniform sampler2D R1,R2,R3,Q,S,E,M,K,X4,G1,G2;uniform sampler2D W;uniform sampler2DArray T,Y;
-uniform vec4 box,mp;uniform vec3 cam;uniform float ex,rise,cool,film,hush;uniform vec4 U[4];uniform vec4 stir;uniform vec4 touch[3];uniform vec4 omen;
+uniform vec4 box,mp;uniform vec3 cam;uniform float ex,rise,cool,film,hush;uniform vec4 U[4];uniform vec4 stir;uniform vec4 touch[3];
 const float CZ=9.,D0=18.,SD=34.,SW=18.258,SH=15.65,SB=.275,DT=.9333,VM=.29844;
 const vec4 PIC=vec4(.05910,.10486,.94090,.88020);const float STY=.45050;
 
@@ -122,7 +122,6 @@ void main(){
   vec2 sg=P0*4.2;vec2 si=floor(sg);float se=h1(si+3.);
   vec3 stars=vec3(.8,.9,1.)*step(.962,se)*smoothstep(.13,.0,length(fract(sg)-.5-.5*(vec2(h1(si+1.),h1(si+2.))-.5)))*(.03+.34*pow(h1(si+7.),6.))*(.6+.4*sin(t*(.6+se*2.)+se*90.))*smoothstep(10.,17.,P.y);
   c=(night+stars*smoothstep(.75,.98,veil))*veil;
-  if(omen.z>0.){vec3 cm=comet(P0,omen.xy,normalize(vec2(.86,.40)),omen.w);vec3 cl=vec3(.84,.94,1.)*(cm.x*.75+cm.y*1.05+cm.z*.10)*omen.z*mix(.12,1.,smoothstep(.45,.95,veil));c+=cl;hot+=cl*.5;}
   vec3 em=vec3(1.,.21,.035)*dec(kv.r)*kin*(.10+.10*br+.05*bh);c+=em;
 
   // the river

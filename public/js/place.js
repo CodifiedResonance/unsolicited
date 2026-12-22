@@ -18,7 +18,7 @@
   document.querySelectorAll('[data-hero]').forEach((n) => { n.textContent = hero[n.dataset.hero]; }); document.querySelectorAll('[data-line]').forEach((n) => { n.textContent = hero.line[+n.dataset.line]; });
 
   const cam = { x: 0, y: 0, w: 10 }, tall = () => vw / vh < 0.7;
-  let lit = 0, word = 0, man = 0, go = 0, clock = 0, away = false, changed = 0, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, stirs = [0, 0, 0, 0];
+  let lit = 0, word = 0, man = 0, go = 0, clock = 0, away = false, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, stirs = [0, 0, 0, 0];
   const touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
 
   // the ring's own framing: close while it is only a ring, easing back as he appears so he fits, head to boots
@@ -34,7 +34,7 @@
     let w = Math.exp(mix(Math.log(w0), Math.log(wide), smooth(0, 1, Math.pow(go, 1.25)))), q = (w - w0) / Math.max(1e-4, wide - w0), x = mix(x0, a < 1 ? -0.35 : -1.2, q), z = mix(z0, home, q);
     const e = smooth(top.elouise - 0.6, top.elouise + 1.2, y); w = mix(w, wide * (a < 1 ? 0.985 : 0.93), e); z = mix(z, a < 1 ? clamp((title - 0.018 - 0.5) * 2 * h(w) + MZ, 1.7, 3.75) : 5.45, e); x = mix(x, a < 1 ? -0.2 : -2.3, e);
     const d = smooth(top.under - 0.95, top.under + 0.15, y); w = mix(w, wide * (a < 1 ? 0.72 : 0.60), d); z = mix(z, a < 1 ? 2.5 : 1.9, d); x = mix(x, a < 1 ? mix(-2.4, 1.6, smooth(top.under - 0.2, top.under + 0.8, y)) : -2.6, d);
-    const u = smooth(top.sky - 0.95, top.sky - 0.05, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 19.2 : 16.2, u * u * (3 - 2 * u));
+    const u = smooth(top.sky - 0.95, top.sky - 0.05, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 13.6 : 12.6, u * u * (3 - 2 * u));
     if (go > 0.35) { x = clamp(x, -side + w, side - w); if (w >= side) x = 0; z = Math.max(z, low + h(w) - (a < 1 ? 2.05 * e * (1 - d) : 0)); }
     cam.w = w; cam.x = x; cam.y = z;
   };
@@ -53,10 +53,9 @@
   } });
   const valley = scene($('#c-valley'), { glow: true, frag: SCENES.valley, cap: 1600, density: 1.6,
     pics: Object.assign({ L: noise, S: IMG + 'slab.jpg', E: IMG + 'elouise.jpg', M: IMG + 'man.webp', K: IMG + 'volcano.jpg', X4: IMG + 'shards.jpg' }, rock(shape)), layers: { T: [0, 1, 2, 3, 4].map((i) => IMG + 'skin-' + i + '.jpg') }, stacks: { Y: [IMG + 'stir.png', 64] }, fields: { W: FLOW.field(), Q: FLOW.heat() }, frame(set) {
-      const a = vw / vh, b = BOX[shape], s = smooth(top.sky - 0.75, top.sky - 0.15, y), back = changed * (1 - smooth(top.elouise - 0.9, top.elouise - 0.5, y)) * 0.8, z = ((performance.now() / 1000) % 64) / 64;
-      set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', smooth(0.26, 1, go)); set('hush', 0); set('rise', rise); set('cool', cool); set('film', 1 - smooth(top.sky - 0.8, top.sky - 0.35, y));
+      const a = vw / vh, b = BOX[shape];
+      set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', smooth(0.26, 1, go)); set('hush', 0); set('rise', rise); set('cool', cool); set('film', 1);
       set('U', U); set('stir', stirs[0], stirs[1], stirs[2], stirs[3]); set('touch', new Float32Array(touches.flat()));
-      const ox = mix(cam.w * 0.75, -cam.w * 0.8, calm.matches ? 0.55 : z); if (s > 0) set('omen', cam.x + ox, cam.y + cam.w / a * (a < 1 ? 0.22 : 0.18) + ox * (a < 1 ? 0.40 : 0.16), s, a < 1 ? cam.w * 0.85 : 8.5); else set('omen', a < 1 ? -0.6 : 2.4, a < 1 ? 14.6 : 11.3, back, a < 1 ? 5.4 : 8);
     } });
 
   // Elouise's own world is only built when someone goes near it
@@ -90,7 +89,7 @@
     portal.run(!covered && !gone); $('#c-portal').style.visibility = gone ? 'hidden' : 'visible'; valley.run(!covered && (go > 0 || (clock > 4 && !valley.shown)));
     if (still) { portal.once(); valley.once(); cold && cold.once(); }
     $('.enter').style.opacity = (still ? 1 : smooth(5.4, 7, clock + (y > 0.02 ? 9 : 0))) * (1 - smooth(0.30, 0.60, y)); $('.opening').style.opacity = smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)); $('.film').style.opacity = 1 - smooth(top.under - 1.0, top.under - 0.72, y);
-    doc.classList.toggle('past', y > 1.25); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
+    doc.classList.toggle('past', y > 1.25); doc.classList.toggle('end', y > top.sky - 0.6); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
     const near = y > top.under - 0.7 && y < top.sky - 0.6, slabAt = picRect();
     forms.forEach((b, i) => { const u = under[i], p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]), hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05, vis = near && !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
     if (y > top.valley && !cold) buildCold();
@@ -106,7 +105,7 @@
 
   /* ---- into the film, and back ---- */
   const W = $('#world'), door = $('#door'), back = $('#back'); let drag = null, dir = 1;
-  const enter = () => { if (opening) return; buildCold(); from = picRect(); if (from[2] - from[0] < 0.05 || from[1] > 1 || from[3] < 0) from = [0.1, 0.3, 0.9, 0.6]; opening = 1; world = 0; inside = 0; changed = 1; panTo = pan = vw < vh ? 0.27 : 0.5; W.hidden = false; W.classList.remove('in'); cold.run(true); setTimeout(() => opening && W.classList.add('in'), calm.matches ? 0 : 1150); doc.classList.add('inside'); $('main').inert = $('header').inert = true; back.focus({ preventScroll: true }); Air.inside(true); };
+  const enter = () => { if (opening) return; buildCold(); from = picRect(); if (from[2] - from[0] < 0.05 || from[1] > 1 || from[3] < 0) from = [0.1, 0.3, 0.9, 0.6]; opening = 1; world = 0; inside = 0; panTo = pan = vw < vh ? 0.27 : 0.5; W.hidden = false; W.classList.remove('in'); cold.run(true); setTimeout(() => opening && W.classList.add('in'), calm.matches ? 0 : 1150); doc.classList.add('inside'); $('main').inert = $('header').inert = true; back.focus({ preventScroll: true }); Air.inside(true); };
   const leave = () => { if (!opening) return; opening = 0; from = picRect(); W.classList.remove('in'); doc.classList.remove('inside'); $('main').inert = $('header').inert = false; door.focus({ preventScroll: true }); Air.inside(false); };
   door.addEventListener('click', enter); back.addEventListener('click', leave); addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); if (opening && e.key === 'ArrowRight') panTo = clamp(panTo + 0.12); if (opening && e.key === 'ArrowLeft') panTo = clamp(panTo - 0.12); });
   W.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; drag = [e.clientX, panTo]; W.setPointerCapture(e.pointerId); });

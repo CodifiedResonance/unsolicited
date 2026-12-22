@@ -1,6 +1,6 @@
 # unsolicited.world
 
-UNSOLICITED. is a film studio out of Leeds, UK. Static site, no build step.
+UNSOLICITED. A film studio out of Leeds, UK. Static site, no build step.
 
 ## How it is put together
 
