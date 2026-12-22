@@ -1,7 +1,7 @@
 /* unsolicited.world/?check  What this machine is actually getting. Shows nothing to anybody who does not ask. */
 (function () {
   if (!/[?&]check/.test(location.search)) return;
-  const box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:9;left:12px;bottom:12px;margin:0;padding:12px 14px;max-width:calc(100vw - 24px);white-space:pre-wrap;background:rgba(0,0,0,.82);color:#ffc089;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;pointer-events:none'; document.body.append(box);
+  const box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:9;right:12px;top:12px;margin:0;padding:12px 14px;max-width:calc(100vw - 24px);white-space:pre-wrap;background:rgba(0,0,0,.82);color:#ffc089;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;pointer-events:none'; document.body.append(box);
   let n = 0, worst = 0, last = 0; const f = (t) => { if (last) worst = Math.max(worst, t - last); last = t; n++; requestAnimationFrame(f); }; requestAnimationFrame(f);
   const errs = []; addEventListener('error', (e) => errs.push(e.message)); const w = console.warn; console.warn = (...a) => { errs.push(a.join(' ').slice(0, 160)); w.apply(console, a); };
   setInterval(() => { const s = place.state, G = place.G, pc = (k) => Math.round(G.scale[k] * 100) + '%';

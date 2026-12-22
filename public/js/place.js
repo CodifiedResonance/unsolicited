@@ -134,7 +134,7 @@
     if (flat) { shown = false; $('#c').classList.remove('live'); Loops.show(world > 0.5 ? 'inside' : y < (Loops.now === 'ring' ? 0.50 : 0.47) ? 'ring' : y < top.elouise - 0.8 ? 'valley' : y < top.under - 0.45 ? 'elouise' : y < top.sky - 0.55 ? 'under' : 'end', clock, goal); }
 
     /* the words, and what can be touched */
-    const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.24, 0.52, y)))); css('.enter', 'visibility', y > 0.54 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
+    const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.01, 0.16, Math.max(y, Math.min(goal, 0.2)))))); css('.enter', 'visibility', y > 0.17 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
     css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y)))); css('footer', 'opacity', n3(smooth(top.sky - 0.75, top.sky - 0.2, y)));
     doc.classList.toggle('past', y > 1.25); doc.classList.toggle('end', y > top.sky - 0.6); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
     const near = y > top.under - 0.7 && y < top.sky - 0.6 && !flat && !opening, slabAt = near && picRect();
