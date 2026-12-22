@@ -53,7 +53,7 @@ vec3 a;a=texture(I,u+d*1.411).rgb;c+=a*a*.2969;a=texture(I,u-d*1.411).rgb;c+=a*a
   window.scene = function (cv, o) {
     const S = { cv, ready: false, dead: false, on: false, raf: 0, last: 0, scale: 1 };
     let gl = null;
-    try { gl = cv.getContext('webgl2', { antialias: false, alpha: !!o.alpha, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
+    try { gl = cv.getContext('webgl2', { antialias: false, alpha: !!o.alpha, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
     if (!gl) { S.dead = true; S.run = S.once = S.swap = function () {}; S.loaded = Promise.resolve(false); return S; }
     const TT = gl.TEXTURE_2D, TA = gl.TEXTURE_2D_ARRAY;
     const build = () => {
@@ -108,11 +108,11 @@ vec3 a;a=texture(I,u+d*1.411).rgb;c+=a*a*.2969;a=texture(I,u-d*1.411).rgb;c+=a*a
       if (gap >= 15) {
         const dt = S.last ? Math.min(0.1, gap / 1000) : 0.016; S.last = now; size();
         // a slower phone gets fewer pixels before it gets fewer frames
-        if (++seen > 20 && gap < 400) { slow = slow * 0.94 + gap * 0.06; if (slow > 34 && S.scale > 0.5) { S.scale *= 0.85; seen = 0; slow = 0; } else if (slow < 19 && seen > 260 && S.scale < 1 && ups < 2) { S.scale = Math.min(1, S.scale / 0.85); ups++; seen = 0; } }
-        set('t', calm.matches ? 40 : (now - T0) / 1000 + 40); set('asp', cv.width / cv.height); set('br', breath(88)); set('bh', breath(11));
+        S.gap = gap; if (++seen > 4 && gap < 700) { slow = seen < 7 ? gap : slow * 0.8 + gap * 0.2; if (seen > 11 && slow > 23 && S.scale > 0.4) { S.scale = Math.max(0.4, S.scale * Math.max(0.6, Math.min(0.92, Math.sqrt(17 / slow)))); seen = 0; } else if (slow < 17.6 && seen > 400 && S.scale < 1 && ups < 2) { S.scale = Math.min(1, S.scale * 1.12); ups++; seen = 0; } }
+        set('t', (now - T0) / 1000 * (calm.matches ? 0.6 : 1) + 40); set('asp', cv.width / cv.height); set('br', breath(88)); set('bh', breath(11));
         o.frame(set, dt); if (o.glow) spread(); gl.useProgram(main.p); gl.viewport(0, 0, cv.width, cv.height); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!S.shown) { S.shown = true; cv.classList.add('live'); }
       }
-      if (!calm.matches) kick();
+      kick();
     };
     const kick = () => { if (!S.raf && S.on && S.ready && !S.dead) S.raf = requestAnimationFrame(draw); };
     S.run = (on) => { if (on === S.on) return; S.on = on; S.last = 0; if (on) kick(); };
@@ -125,6 +125,6 @@ vec3 a;a=texture(I,u+d*1.411).rgb;c+=a*a*.2969;a=texture(I,u-d*1.411).rgb;c+=a*a
     return S;
   };
   // the whole place breathes once every 88 seconds, and more shallowly eight times inside that, for everybody at the same moment
-  window.breath = (s) => (calm.matches ? 0.5 : 0.5 - 0.5 * Math.cos((Date.now() / 1000 % s) / s * Math.PI * 2));
+  window.breath = (s) => (0.5 - 0.5 * Math.cos((Date.now() / 1000 % s) / s * Math.PI * 2));
   window.calm = calm;
 })();

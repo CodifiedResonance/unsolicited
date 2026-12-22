@@ -36,6 +36,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 #stage{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;background:var(--black)}
 #stage{transition:background-image .9s}
 .flat #stage{background:var(--black) url(img/still-tall.jpg) 50% 44%/cover no-repeat}
+.flat[data-at=man] #stage{background-image:url(img/still-tall-man.jpg)}
 .flat[data-at=valley] #stage{background-image:url(img/still-tall-valley.jpg)}
 .flat[data-at=elouise] #stage{background-image:url(img/still-tall-elouise.jpg)}
 .flat[data-at=sky] #stage{background-image:url(img/still-tall-sky.jpg)}
@@ -51,7 +52,6 @@ header::before{content:"";position:absolute;inset:0 0 auto;height:112px;backgrou
 header>*{position:relative;pointer-events:auto;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;text-shadow:0 0 14px #000,0 0 4px #000}
 .home{font:500 1.25rem/1 "Barlow Condensed",Spectral,sans-serif;letter-spacing:.085em;color:var(--gold);opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
 .past .home{opacity:1;visibility:visible}
-.snd{font-size:1rem;color:var(--bone)}
 
 main{position:relative;z-index:2;pointer-events:none}
 main a,main button{pointer-events:auto}
@@ -96,6 +96,7 @@ footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;fon
 .out button:hover{background:rgba(60,24,8,.85)}
 @media (min-aspect-ratio:1/1){
   .flat #stage{background-image:url(img/still-wide.jpg);background-position:50% 50%}
+  .flat[data-at=man] #stage{background-image:url(img/still-wide-man.jpg)}
   .flat[data-at=valley] #stage{background-image:url(img/still-wide-valley.jpg)}
   .flat[data-at=elouise] #stage{background-image:url(img/still-wide-elouise.jpg)}
   .flat[data-at=sky] #stage{background-image:url(img/still-wide-sky.jpg)}
@@ -121,7 +122,6 @@ footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;fon
 
 <header>
   <a class="home" href="#ring">UNSOLICITED.</a>
-  <button class="snd" type="button" data-sound aria-pressed="false">Sound off</button>
 </header>
 
 <main>
@@ -164,7 +164,7 @@ footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;fon
 <script src="js/flow.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/scenes.js"></script>
-<script src="js/sound.js"></script>
 <script src="js/place.js"></script>
+<script src="js/check.js"></script>
 </body>
 </html>

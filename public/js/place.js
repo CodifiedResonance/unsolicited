@@ -2,6 +2,8 @@
 (function () {
   const $ = (s) => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
+  // the sound is put away for now: js/sound.js is still here, it is just not loaded
+  const Air = window.Air || { heave() {}, inside() {} };
   const IMG = 'img/', hero = RIVER.hero, doc = document.documentElement;
   // the valley as it was modelled: eye height, distances, the size of the slab and the picture sunk in it
   const CZ = 9, D0 = 18, SD = 34, SW = 18.258, SH = 15.65, SB = 0.275, PIC = [0.0591, 0.10486, 0.9409, 0.8802];
@@ -69,15 +71,15 @@
   } }));
 
   // no live drawing on this device, or not just now: the stills stand in
-  let flat = false; const stills = () => { const no = valley.dead || valley.lost || portal.dead || portal.lost || (cold && (cold.dead || cold.lost)) || false; if (no !== flat) { flat = no; doc.classList.toggle('flat', no); if (no) ['', '-valley', '-elouise', '-sky', '-inside'].forEach((k) => { new Image().src = IMG + 'still-' + cut() + k + '.jpg'; }); } const at = y < 1.2 ? 'ring' : y < top.elouise - 0.4 ? 'valley' : y < top.sky - 0.55 ? 'elouise' : 'sky'; if (doc.dataset.at !== at) doc.dataset.at = at; };
+  let flat = false; const stills = () => { const no = valley.dead || valley.lost || portal.dead || portal.lost || (cold && (cold.dead || cold.lost)) || false; if (no !== flat) { flat = no; doc.classList.toggle('flat', no); if (no) ['', '-man', '-valley', '-elouise', '-sky', '-inside'].forEach((k) => { new Image().src = IMG + 'still-' + cut() + k + '.jpg'; }); } const at = y < 1.2 ? (man > 0.4 ? 'man' : 'ring') : y < top.elouise - 0.4 ? 'valley' : y < top.sky - 0.55 ? 'elouise' : 'sky'; if (doc.dataset.at !== at) doc.dataset.at = at; };
 
   /* ---- the clock ---- */
   let last = 0; const forms = [...document.querySelectorAll('.under-it')];
   const tick = (now) => {
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016; last = now; const still = calm.matches; y = scrollY / vh; stills();
+    const real = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.1, real); last = now; const still = false; y = scrollY / vh; stills();
     if (tall() !== (shape === 'tall') && valley.ready) { shape = cut(); valley.swap(rock(shape)); }
     // the opening: an empty ring, then its name, then him. Scrolling hurries it; nothing skips it
-    if (portal.ready || portal.dead || portal.lost) clock += dt; if (y > 1.6) away = true; if (away && y < 0.02) { away = false; clock = 2.4; }
+    if (portal.ready || portal.dead || portal.lost) clock += Math.min(0.6, real); if (y > 1.6) away = true; if (away && y < 0.02) { away = false; clock = 2.4; }
     const s = y / 0.42, want1 = Math.max(smooth(3.6, 6.2, clock), smooth(0.02, 0.40, s)), want2 = Math.max(smooth(9.6, 13.2, clock), smooth(0.45, 1, s)), ease = (v, w, r) => v + (w - v) * (1 - Math.exp(-dt * r));
     lit = still ? 1 : clamp(clock / 3.6); word = still ? 1 : ease(word, want1, 5); man = still ? smooth(0.1, 0.4, s) : ease(man, want2, 5); if (man > 0.999) man = 1; if (word > 0.999) word = 1;
     go = clamp((y - 0.46) / 1.18); if (!valley.ready && !valley.dead && !valley.lost) go = Math.min(go, 0.3); look(); // nobody goes through until there is somewhere to go
@@ -110,7 +112,6 @@
   door.addEventListener('click', enter); back.addEventListener('click', leave); addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); if (opening && e.key === 'ArrowRight') panTo = clamp(panTo + 0.12); if (opening && e.key === 'ArrowLeft') panTo = clamp(panTo - 0.12); });
   W.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; drag = [e.clientX, panTo]; W.setPointerCapture(e.pointerId); });
   W.addEventListener('pointermove', (e) => { if (drag) panTo = clamp(drag[1] - (e.clientX - drag[0]) / vw * 1.1); }); ['pointerup', 'pointercancel'].forEach((k) => W.addEventListener(k, () => { drag = null; }));
-  document.querySelectorAll('[data-sound]').forEach((b) => b.addEventListener('click', () => { const on = Air.toggle(); document.querySelectorAll('[data-sound]').forEach((x) => { x.setAttribute('aria-pressed', on); x.textContent = on ? 'Sound on' : 'Sound off'; }); }));
   document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault(); const to = t.offsetTop + (t.id === 'valley' ? vh * 0.6 : 0); if (calm.matches) return scrollTo(0, to); const y0 = scrollY, t0 = performance.now(), T = Math.min(8200, 1800 + Math.abs(to - y0) * 3.4); let live = true; const stop = () => { live = false; }; ['wheel', 'touchstart', 'keydown'].forEach((k) => addEventListener(k, stop, { once: true, passive: true })); const step = (n) => { if (!live) return; const k = clamp((n - t0) / T); scrollTo(0, y0 + (to - y0) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }));
   window.place = { get state() { return { y, clock, lit, word, man, go, rise, cool, world, cam: { ...cam }, valley: [valley.ready, valley.dead, valley.scale], portal: [portal.ready, portal.dead, portal.scale], top }; } };
 })();
