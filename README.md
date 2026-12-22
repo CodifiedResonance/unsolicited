@@ -10,12 +10,29 @@ Everything served lives in `public/`:
 - `js/films.js` is the manifest: Elouise, and the unnamed shapes in the river.
 - `js/place.js` is where you are: the opening, the camera, what rises when, going into a film.
 - `js/scenes.js` draws the three places: the ring, the valley, Elouise's world.
-- `js/engine.js` is the WebGL2 underneath, and what happens when a phone takes it away.
+- `js/engine.js` is the WebGL2 underneath. One canvas. It keeps the picture smooth first and sharp second, and builds everything again if a phone or laptop takes the graphics away.
 - `js/flow.js` is the course of the river and the colours of its heat.
-- `js/sound.js` is the sound. It never starts without a tap.
-- `img/` holds the pictures, the rock (lit once for each light), the lava's skin, and the stills used where WebGL is missing.
+- `js/loops.js` plays the filmed version, for a machine that will not draw the place live.
+- `js/check.js` is the check panel, below.
+- `js/sound.js` is the sound. It is put away for now: nothing loads it.
+- `img/` holds the pictures, the rock (lit once for each light), the lava's skin, and a still of each place.
+- `loops/` holds the filmed version, in a wide cut and a tall one.
 
 Nothing loads from anywhere else.
+
+## Who gets what
+
+- **Live**: anything with working WebGL2.
+- **Filmed**: no WebGL2, graphics that are only being imitated, or a machine that cannot keep up at the smallest size. The same place, on film, taken from the live version. AV1 in ten bits, or H.264 (`-h264`) where a browser cannot play that.
+- **Calmer**: a computer set to reduce motion gets the live version at 0.6 speed, and dissolves through the ring where everybody else walks.
+
+If the wall, the camera, the river or Elouise's frame changes, the films and stills need taking again.
+
+## When somebody says it looks wrong
+
+Open `unsolicited.world/?check` on that machine. A panel in the corner says whether it is live or filmed and why, which graphics card, whether motion is reduced, the frame rate, and the sharpness.
+
+`unsolicited.world/?live` shows the live version in full, whatever the computer asks for.
 
 ## How far up a title has come
 
@@ -30,6 +47,6 @@ One named film stands at the front for now. A second needs its own slab and its 
 
 ## Deploy
 
-Cloudflare Workers static assets, Worker name `unsolicited`. `wrangler.jsonc` serves `public/`.
-It also lists both addresses, with and without www; Cloudflare makes the DNS records from that list.
+Every push to `main` goes live. Cloudflare Workers static assets, Worker name `unsolicited`. `wrangler.jsonc` serves `public/`.
+It also lists both addresses, with and without www; Cloudflare makes the DNS records from that list, so keep both there.
 There is no build command. The deploy command is `npx wrangler deploy`.

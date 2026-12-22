@@ -1,4 +1,4 @@
-/* Where you are. First the ring, its name, and the man. Then through it, out over the river, and at the end up to the sky. */
+/* Where you are. First the ring, its name, and the man. Then through it, out over the river, and at the end back, under the sky. */
 (function () {
   const $ = (s) => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
@@ -14,104 +14,153 @@
   const days = Math.max(0, (Date.now() - Date.parse(RIVER.since)) / 864e5);
   const under = RIVER.under.map((u) => [u.at[0], u.at[1], u.w, Math.min(u.most, u.risen + RIVER.creep * days)]), U = new Float32Array(under.flat());
 
-  let vh = 1, vw = 1, y = 0, title = 1; const top = {}; // title: how far down the screen the film's name sits
-  const measure = () => { vh = $('#stage').offsetHeight || innerHeight; vw = innerWidth; ['valley', 'elouise', 'under', 'sky'].forEach((k) => { top[k] = document.getElementById(k).offsetTop / vh; }); title = $('.film h2').offsetTop / vh; };
-  measure(); addEventListener('resize', measure); addEventListener('load', measure);
+  let vh = 1, vw = 1, title = 1; const top = {}; // title: how far down the screen the film's name sits
+  const measure = () => { vh = $('#stage').offsetHeight || innerHeight; vw = doc.clientWidth || innerWidth; ['valley', 'elouise', 'under', 'sky'].forEach((k) => { top[k] = document.getElementById(k).offsetTop / vh; }); title = $('.film h2').offsetTop / vh; };
+  measure(); addEventListener('resize', measure); addEventListener('load', measure); if (document.fonts) document.fonts.ready.then(measure);
   document.querySelectorAll('[data-hero]').forEach((n) => { n.textContent = hero[n.dataset.hero]; }); document.querySelectorAll('[data-line]').forEach((n) => { n.textContent = hero.line[+n.dataset.line]; });
 
-  const cam = { x: 0, y: 0, w: 10 }, tall = () => vw / vh < 0.7;
-  let lit = 0, word = 0, man = 0, go = 0, clock = 0, away = false, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, stirs = [0, 0, 0, 0];
-  const touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  // goal: where the page is scrolled to. y: where the camera has got to. Both in screens
+  let goal = 0, y = 0, first = true, clock = 0, lit = 0, word = 0, man = 0, go = 0, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, stirs = [0, 0, 0, 0];
+  const cam = { x: 0, y: 0, w: 10, peak: 0 }, tall = () => vw / vh < 0.7, touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], finger = matchMedia('(pointer: coarse)');
+  const HOLD = 0.44; // as far as anybody gets before he is standing there and there is somewhere to go
 
   // the ring's own framing: close while it is only a ring, easing back as he appears so he fits, head to boots
-  const ringHalf = () => { const a = vw / vh; return a < 1 ? mix(1.16, Math.max(1.43, 3.1 * a), man) : mix(1.62 * a, 2.9 * a, man); };
-  const ringAt = () => { const a = vw / vh; return a < 1 ? mix(0.445, 0.415, man) : mix(0.465, 0.40, man); };
-  const homeRing = () => { const a = vw / vh, w = a < 1 ? Math.max(1.43, 3.1 * a) : 2.9 * a, c = a < 1 ? 0.415 : 0.40; return [w, c]; };
+  const homeRing = () => { const a = vw / vh; return a < 1 ? [Math.max(1.43, 3.1 * a), 0.415] : [2.62 * a, 0.348]; };
+  const ringHalf = () => { const a = vw / vh; return mix(a < 1 ? 1.16 : 1.62 * a, homeRing()[0], man); }, ringAt = () => mix(vw < vh ? 0.445 : 0.465, homeRing()[1], man);
 
-  // where the camera is for a given scroll position
+  // how far the ring has opened. It passes the corners of the screen at the same moment on a phone and on a wide one, and until then the wall round it stays solid
+  const zoomAt = (g) => { const a = vw / vh, [rw, rc] = homeRing(), far = Math.hypot(0.5, Math.max(rc, 1 - rc) / a) * 2 * rw; return Math.exp(Math.pow(g, 1.35) * Math.max(2.1, Math.log(far) / 0.655)); }, solid = () => (shape === 'wide' ? 0.52 : 0.34);
+
+  // where the camera is for a given place on the page
   const look = () => {
-    const a = vw / vh, h = (w) => w / a, wide = Math.min(14.2, Math.max(6.1, 13.3 * a)), low = a < 0.7 ? -9.5 : -6, side = a < 0.7 ? 7.6 : 15.5, [rw, rc] = homeRing();
+    // on a wide screen there is always rock under his boots, however short the window is
+    const a = vw / vh, h = (w) => w / a, wide = Math.min(15.4, Math.max(Math.min(14.2, Math.max(6.1, 13.3 * a)), 7.98 * a)), near = Math.min(15.4, Math.max(wide * 0.93, 6.95 * a)), low = a < 0.7 ? -9.5 : -6, side = a < 0.7 ? 7.6 : 15.5, [rw, rc] = homeRing(), g = calm.matches ? 1 : go;
     // start exactly where the picture of him leaves off, so he does not move while everything round him does
-    const w0 = rw * UR, x0 = MX - FEET[0] * UR, z0 = MZ + FEET[1] * UR + (rc - 0.5) * 2 * h(w0), k = Math.pow(go, 1.7), home = a < 1 ? 5.3 : 6.0;
-    let w = Math.exp(mix(Math.log(w0), Math.log(wide), smooth(0, 1, Math.pow(go, 1.25)))), q = (w - w0) / Math.max(1e-4, wide - w0), x = mix(x0, a < 1 ? -0.35 : -1.2, q), z = mix(z0, home, q);
-    const e = smooth(top.elouise - 0.6, top.elouise + 1.2, y); w = mix(w, wide * (a < 1 ? 0.985 : 0.93), e); z = mix(z, a < 1 ? clamp((title - 0.018 - 0.5) * 2 * h(w) + MZ, 1.7, 3.75) : 5.45, e); x = mix(x, a < 1 ? -0.2 : -2.3, e);
-    const d = smooth(top.under - 0.95, top.under + 0.15, y); w = mix(w, wide * (a < 1 ? 0.72 : 0.60), d); z = mix(z, a < 1 ? 2.5 : 1.9, d); x = mix(x, a < 1 ? mix(-2.4, 1.6, smooth(top.under - 0.2, top.under + 0.8, y)) : -2.6, d);
+    const w0 = rw * UR, x0 = MX - FEET[0] * UR, z0 = MZ + FEET[1] * UR + (rc - 0.5) * 2 * h(w0), home = a < 1 ? 5.3 : Math.min(6.0, h(wide) - 2.1);
+    let w = Math.exp(mix(Math.log(w0), Math.log(wide), smooth(0, 1, Math.pow(g, 1.25)))), q = (w - w0) / Math.max(1e-4, wide - w0), x = mix(x0, a < 1 ? -0.35 : -1.2, q), z = mix(z0, home, q);
+    const e = smooth(top.elouise - 0.6, top.elouise + 1.2, y); w = mix(w, a < 1 ? wide * 0.985 : near, e); z = mix(z, a < 1 ? clamp((title - 0.018 - 0.5) * 2 * h(w) + MZ, 1.7, 3.75) : Math.min(5.45, h(near) - 2.0), e); x = mix(x, a < 1 ? -0.2 : -2.3, e);
+    const d = smooth(top.under - 0.95, top.under + 0.15, y); w = mix(w, wide * (a < 1 ? 0.72 : 0.60), d); z = mix(z, a < 1 ? 2.5 : Math.min(1.9, 4.35 - h(wide * 0.60)), d); x = mix(x, a < 1 ? mix(-2.4, 1.6, smooth(top.under - 0.2, top.under + 0.8, y)) : -2.6, d);
     const u = smooth(top.sky - 0.95, top.sky - 0.05, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 13.6 : 12.6, u * u * (3 - 2 * u));
-    if (go > 0.35) { x = clamp(x, -side + w, side - w); if (w >= side) x = 0; z = Math.max(z, low + h(w) - (a < 1 ? 2.05 * e * (1 - d) : 0)); }
+    if (g > 0.35) { x = clamp(x, -side + w, side - w); if (w >= side) x = 0; z = Math.max(z, low + h(w) - (a < 1 ? 2.05 * e * (1 - d) : 0)); }
     cam.w = w; cam.x = x; cam.y = z;
+    cam.peak = a < 1 ? 0 : clamp(12.75 - (home + 0.85 * h(wide)), 0, 1.6) * (1 - e);   // on a short window the mountain sits lower, so there is sky over it
   };
   const toScreen = (X, Z) => [((X - cam.x) / (2 * cam.w) + 0.5) * vw, (0.5 - (Z - cam.y) * (vw / vh) / (2 * cam.w)) * vh];
   const toLava = (px, py) => { const X = cam.x + (px / vw - 0.5) * 2 * cam.w, Z = cam.y + (0.5 - py / vh) * 2 * cam.w / (vw / vh); if (Z > CZ - 0.9) return null; const d = D0 * CZ / (CZ - Z); return [X * d / D0, d]; };
   const picRect = () => { const s = (1 - rise) * (SH + SB + 0.6), k = D0 / SD, X = (u) => (u - 0.5) * SW * k, Z = (q) => CZ + (SB + (1 - q) * SH - s - CZ) * k; const a = toScreen(X(PIC[0]), Z(PIC[1])), b = toScreen(X(PIC[2]), Z(PIC[3])); return [a[0] / vw, a[1] / vh, b[0] / vw, b[1] / vh]; };
 
-  /* ---- scenes ---- */
-  const noise = [IMG + 'lava.jpg', 'tile'], cut = () => (tall() ? 'tall' : 'wide'), rock = (s) => ({ R1: IMG + s + '-lava.jpg', R2: IMG + s + '-night.jpg', R3: IMG + s + '-form.jpg' }), BOX = { tall: [-7.6, 7.6, -9.5, 20], wide: [-15.5, 15.5, -6, 16] };
-  let shape = cut();
-  const portal = scene($('#c-portal'), { alpha: true, frag: SCENES.portal, cap: 1900, density: 2, pics: { L: noise, A: IMG + 'ring-blank.jpg', B: IMG + 'ring-word.jpg', C: [IMG + 'ring-man.jpg', 'mirror'], N: IMG + 'name.png', M: IMG + 'man.webp' }, frame(set) {
+  /* ---- what is drawn ---- */
+  const G = engine($('#c')), cut = () => (tall() ? 'tall' : 'wide'), BOX = { tall: [-7.6, 7.6, -9.5, 20], wide: [-15.5, 15.5, -6, 16] };
+  // the wall he stands in front of: his picture as it is on a phone, carried on to either side for a wide screen
+  const WALL = { tall: [[513.8, 626.1, 254], [1024, 1536, 0]], wide: [[1098.94, 500.78, 203.2], [2195, 1229, 1]] }, wall = (s) => ['C', { url: IMG + (s === 'tall' ? 'ring-man.jpg' : 'ring-wide.jpg'), wrap: 'mirror' }];
+  const rock = (s) => [['R1', { url: IMG + s + '-lava.jpg' }], ['R2', { url: IMG + s + '-night.jpg' }], ['R3', { url: IMG + s + '-form.jpg' }]];
+  const NEED = { ring: [['portal'], ['L', 'A', 'C']], word: [['portal'], ['B', 'N']], man: [['portal'], ['M']], valley: [['valley'], ['L', 'M', 'S', 'E', 'K', 'X4', 'R1', 'R2', 'R3', 'T', 'Y', 'W', 'Q']], film: [['film'], ['L', 'E']] };
+  if (!G.dead && !G.quiet) NEED.ring[0] = ['portal', 'valley', 'film'];        // a browser that stops the page while it builds: let it do all of that in the dark, before the ring is lit
+  const has = (k) => G.has(...NEED[k]);
+  let shape = cut(), turning = false, warmed = false, gauged = false, asked = 0;
+  const pic = (n, f, o) => G.picture(n, Object.assign({ url: IMG + f }, o));
+  // fetched in the order they are needed, and nothing else on the line until the ring is lit
+  const ask = [() => {
+    pic('A', 'ring-blank.jpg', { first: true }); pic('L', 'lava.jpg', { first: true, wrap: 'tile', sharp: true }); const [n, s] = wall(shape); G.picture(n, Object.assign({ first: true }, s));
+    G.shader('portal', SCENES.portal); G.shader('valley', SCENES.valley, true); G.shader('film', SCENES.elouise);
+  }, () => { pic('N', 'name.png', { first: true }); pic('B', 'ring-word.jpg', { first: true }); pic('M', 'man.webp', { first: true }); }, () => {
+    rock(shape).forEach(([n, s]) => G.picture(n, s)); G.picture('T', { urls: [0, 1, 2, 3, 4].map((i) => IMG + 'skin-' + i + '.jpg'), wrap: 'tile', sharp: true }); G.picture('Y', { url: IMG + 'stir.png', h: 64, wrap: 'tile', mip: false });
+    pic('S', 'slab.jpg'); pic('E', 'elouise.jpg'); pic('K', 'volcano.jpg'); pic('X4', 'shards.jpg'); G.picture('Q', FLOW.heat()); G.picture('W', { later: true }); FLOW.field((f) => G.picture('W', f));
+  }];
+  const more = () => { if (asked === 0 || (asked === 1 && has('ring')) || (asked === 2 && G.has([], ['N', 'B', 'M']))) ask[asked++](); };
+  if (!G.dead) more();
+  G.onlost = () => { warmed = false; };
+  const ring = (set) => {
+    const [gc, cs] = WALL[shape]; set('gc', gc[0], gc[1], gc[2]); set('cs', cs[0], cs[1], cs[2]);
     const hw = ringHalf(), cy = ringAt(), a = vw / vh, sx = (p) => 0.5 + p / (2 * hw), sy = (p) => cy + p * a / (2 * hw);
-    set('hw', hw); set('cy', cy); set('zoom', Math.exp(Math.pow(go, 1.35) * 2.1)); set('lightup', lit); set('word', word); set('man', man); set('go', go); set('fade', smooth(0.86, 1, go));
+    set('hw', hw); set('cy', cy); set('zoom', calm.matches ? 1 : zoomAt(go)); set('solid', solid() + 0.01); set('lightup', lit); set('word', word); set('man', man); set('go', go); set('fade', calm.matches ? smooth(0.15, 0.85, go) : smooth(0.86, 1, go));
     // once the wall starts to go, he is carried by the valley's camera instead: same place, same size, then smaller
-    let r = [sx(CUT[0]), sy(CUT[1]), sx(CUT[2]), sy(CUT[3])]; if (go > 0) { const p = toScreen(manBox[0], manBox[3]), q = toScreen(manBox[2], manBox[1]); r = [p[0] / vw, p[1] / vh, q[0] / vw, q[1] / vh]; } set('mr', r[0], r[1], r[2], r[3]);
-  } });
-  const valley = scene($('#c-valley'), { glow: true, frag: SCENES.valley, cap: 1600, density: 1.6,
-    pics: Object.assign({ L: noise, S: IMG + 'slab.jpg', E: IMG + 'elouise.jpg', M: IMG + 'man.webp', K: IMG + 'volcano.jpg', X4: IMG + 'shards.jpg' }, rock(shape)), layers: { T: [0, 1, 2, 3, 4].map((i) => IMG + 'skin-' + i + '.jpg') }, stacks: { Y: [IMG + 'stir.png', 64] }, fields: { W: FLOW.field(), Q: FLOW.heat() }, frame(set) {
-      const a = vw / vh, b = BOX[shape];
-      set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', smooth(0.26, 1, go)); set('hush', 0); set('rise', rise); set('cool', cool); set('film', 1);
-      set('U', U); set('stir', stirs[0], stirs[1], stirs[2], stirs[3]); set('touch', new Float32Array(touches.flat()));
-    } });
-
-  // Elouise's own world is only built when someone goes near it
-  let cold = null, from = [0, 0, 1, 1], pan = 0.3, panTo = 0.3, inside = 0;
-  const buildCold = () => cold || (cold = scene($('#c-world'), { alpha: true, frag: SCENES.elouise, cap: 1800, density: 1.8, pics: { L: noise, E: IMG + 'elouise.jpg' }, frame(set, dt) {
-    const a = vw / vh, k = calm.matches ? (opening ? 1 : 0) : world, e = 1 - Math.pow(1 - clamp(k), 3), push = 1.03 + 0.03 * Math.sin(performance.now() / 23000); inside = opening ? inside + dt : 0;
-    const hf = Math.max(0.68, a / 1.3269) * push, wf = 1.3269 * hf / a, y1 = a < 1 ? 1.005 : Math.min(1 + (hf - 1) * 0.80, hf), y0 = y1 - hf; pan += (panTo - pan) * Math.min(1, dt * 3);
-    if (!drag && !calm.matches) panTo = clamp(panTo + dt * 0.0035 * dir); if (panTo >= 1) dir = -1; if (panTo <= 0) dir = 1;
-    const x0 = -(wf - 1) * pan, to = [x0, y0, x0 + wf, y1]; set('rc', mix(from[0], to[0], e), mix(from[1], to[1], e), mix(from[2], to[2], e), mix(from[3], to[3], e)); set('open', smooth(0.25, 1, k) >= 0.999 ? 1 : smooth(0.35, 1, k)); set('edge', opening ? Math.pow(Math.sin(Math.PI * clamp(k)), 2) * 0.3 : 0); set('view', pan * (wf - 1), 0, wf, 0);
-    set('rage', calm.matches ? 1.15 : 0.85 + 0.45 * smooth(3.4, 7.5, inside)); // it burns harder as the second half of the line lands
-  } }));
-
-  // no live drawing on this device, or not just now: the stills stand in
-  let flat = false; const stills = () => { const no = valley.dead || valley.lost || portal.dead || portal.lost || (cold && (cold.dead || cold.lost)) || false; if (no !== flat) { flat = no; doc.classList.toggle('flat', no); if (no) ['', '-man', '-valley', '-elouise', '-sky', '-inside'].forEach((k) => { new Image().src = IMG + 'still-' + cut() + k + '.jpg'; }); } const at = y < 1.2 ? (man > 0.4 ? 'man' : 'ring') : y < top.elouise - 0.4 ? 'valley' : y < top.sky - 0.55 ? 'elouise' : 'sky'; if (doc.dataset.at !== at) doc.dataset.at = at; };
+    let r = [sx(CUT[0]), sy(CUT[1]), sx(CUT[2]), sy(CUT[3])]; if (go > 0 && !calm.matches) { const p = toScreen(manBox[0], manBox[3]), q = toScreen(manBox[2], manBox[1]); r = [p[0] / vw, p[1] / vh, q[0] / vw, q[1] / vh]; } set('mr', r[0], r[1], r[2], r[3]);
+  };
+  const valley = (set) => {
+    const b = BOX[shape]; set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', calm.matches ? 1 : smooth(0.26, 1, go)); set('rise', rise); set('cool', cool); set('film', 1); set('peak', cam.peak);
+    set('U', U); set('stir', stirs[0], stirs[1], stirs[2], stirs[3]); set('touch', new Float32Array(touches.flat()));
+  };
+  let from = [0, 0, 1, 1], pan = 0.3, panTo = 0.3, inside = 0, drag = null, dir = 1, sway = 0;
+  const film = (set) => {
+    const a = vw / vh, e = 1 - Math.pow(1 - clamp(world), 3), push = 1.03 + 0.03 * Math.sin(sway / 23), hf = Math.max(0.68, a / 1.3269) * push, wf = 1.3269 * hf / a, y1 = a < 1 ? 1.005 : Math.min(1 + (hf - 1) * 0.80, hf), y0 = y1 - hf, x0 = -(wf - 1) * pan, to = [x0, y0, x0 + wf, y1];
+    set('rc', mix(from[0], to[0], e), mix(from[1], to[1], e), mix(from[2], to[2], e), mix(from[3], to[3], e)); set('open', smooth(0.25, 1, world) >= 0.999 ? 1 : smooth(0.35, 1, world)); set('edge', opening ? Math.pow(Math.sin(Math.PI * clamp(world)), 2) * 0.3 : 0); set('view', pan * (wf - 1), 0, wf, 0);
+    set('rage', 0.85 + 0.45 * smooth(3.4, 7.5, inside)); // it burns harder as the second half of the line lands
+  };
 
   /* ---- the clock ---- */
-  let last = 0; const forms = [...document.querySelectorAll('.under-it')];
+  // draw on every beat of the screen, or every second one if it beats very fast. An uneven rhythm looks worse than a slower one
+  let last = 0, beat = 0, tickAt = 0, every = 1, count = 0; const beats = [], idle = [];
+  const rhythm = (now) => { const g = now - beat; beat = now; if (!shown && !flat && g > 3 && g < 60 && idle.length < 60) idle.push(g); if (g > 3 && g < 60) { beats.push(g); if (beats.length === 40) { const m = beats.slice().sort((a, b) => a - b)[8]; every = Math.max(1, Math.floor(16.7 / m + 0.25)); tickAt = Math.min(17, m * every); beats.length = 0; } } return ++count % every === 0; };
+  const css = (() => { const was = {}; return (sel, k, v) => { const id = sel + k; if (was[id] !== v) { was[id] = v; $(sel).style[k] = v; } }; })();
+  const forms = [...document.querySelectorAll('.under-it')]; let shown = false, flat = false, kept = 0, been = false;
+
   const tick = (now) => {
-    const real = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.1, real); last = now; const still = false; y = scrollY / vh; stills();
-    if (tall() !== (shape === 'tall') && valley.ready) { shape = cut(); valley.swap(rock(shape)); }
-    // the opening: an empty ring, then its name, then him. Scrolling hurries it; nothing skips it
-    if (portal.ready || portal.dead || portal.lost) clock += Math.min(0.6, real); if (y > 1.6) away = true; if (away && y < 0.02) { away = false; clock = 2.4; }
-    const s = y / 0.42, want1 = Math.max(smooth(3.6, 6.2, clock), smooth(0.02, 0.40, s)), want2 = Math.max(smooth(9.6, 13.2, clock), smooth(0.45, 1, s)), ease = (v, w, r) => v + (w - v) * (1 - Math.exp(-dt * r));
-    lit = still ? 1 : clamp(clock / 3.6); word = still ? 1 : ease(word, want1, 5); man = still ? smooth(0.1, 0.4, s) : ease(man, want2, 5); if (man > 0.999) man = 1; if (word > 0.999) word = 1;
-    go = clamp((y - 0.46) / 1.18); if (!valley.ready && !valley.dead && !valley.lost) go = Math.min(go, 0.3); look(); // nobody goes through until there is somewhere to go
-    const want = hero.risen * smooth(top.elouise - 0.85, top.elouise - 0.05, y); rise = still ? want : rise + (want - rise) * (1 - Math.exp(-dt * 1.15));
-    const full = rise > hero.risen * 0.80 && want > hero.risen * 0.7; cool = still ? (full ? 1 : 0) : clamp(cool + dt * (full ? 0.24 : -0.5));
+    requestAnimationFrame(tick); if (!rhythm(now)) return;
+    const real = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.1, real); if (last) G.pace && G.pace(now - last, tickAt || 16.7); last = now;
+    if (!G.dead && !G.lost) { G.pump(); if (asked < 3) more(); }
+    // if the graphics were taken away and given back, the filmed version stays until the live one is whole again
+    // nobody is left standing at the ring: if the valley is still being built six seconds after somebody wants to go in, they go in on film, and the live one takes over when it is whole
+    kept = !flat && man >= 1 && scrollY / vh > 0.46 && !has('valley') ? kept + real : 0;
+    const able = !G.dead && !G.lost && !G.slow && kept < 6, live = able && (!flat || (has('ring') && ((y < 0.46 && goal <= 0.46) || has('valley')))); if (live === flat) { flat = !live; doc.classList.toggle('flat', flat); if (flat) { clock = clock < 6 ? 0 : Math.max(clock, 8.7); Loops.on(cut(), clock > 0); } else Loops.off(); }        // the film of the opening runs from its first frame, or not at all
+
+    /* the opening: an empty ring, then its name, then him. Scrolling hurries it; nothing skips it */
+    goal = scrollY / vh; if (first && goal > 0.9) { first = false; been = true; clock = 99; }        // back again, half way down, or a link straight to her: he has already been
+    if (flat ? Loops.ready() : has('ring')) clock += Math.min(0.5, real) * (goal > 0.03 ? 2.4 : 1);
+    if (!flat && !been) { if (!has('word')) clock = Math.min(clock, 2.7); if (!has('man')) clock = Math.min(clock, 6.0); }
+    lit = clamp(clock / 2.5); word = smooth(2.7, 4.9, clock); man = smooth(6.0, 8.7, clock);
+    if (!flat && !warmed && clock > 1 && has('valley')) { warmed = true; look(); G.warm('valley', valley); }
+    if (!flat && warmed && !gauged && clock > 1.3 && go === 0) { gauged = true; const k = [y, rise, cool]; y = top.elouise + 1; rise = 0.9; cool = 1; look(); G.gauge('valley', (set) => { valley(set); set('ex', 1); }, Math.max(tickAt || 16.7, G.held)); [y, rise, cool] = k; look(); }
+
+    /* the camera follows the page, a moment behind it, and never faster than somebody could walk it */
+    const ready = man >= 1 && (flat || (has('valley') && warmed)), to = Math.min(goal, ready ? 99 : HOLD, flat ? Loops.reach(goal) : 99), way = (to - y) * (1 - Math.exp(-dt / (finger.matches ? 0.055 : 0.115))), most = (y > HOLD - 0.02 && y < 1.66 ? 0.85 : 3.4) * dt;
+    y += clamp(way, -most, most); if (Math.abs(to - y) < 0.0003) y = to;
+    if (been) { y = goal; if (ready) been = false; }        // nothing to walk through: be there
+    go = clamp((y - 0.46) / 1.18); look();
+
+    const want = hero.risen * smooth(top.elouise - 0.85, top.elouise - 0.05, y); rise += (want - rise) * (1 - Math.exp(-dt * 1.15));
+    const full = rise > hero.risen * 0.80 && want > hero.risen * 0.7; cool = clamp(cool + dt * (full ? 0.24 : -0.5));
     stirs = stirs.map((q) => q * Math.exp(-dt * 0.36)); touches.forEach((z) => { if (z[3] > 0.002) { z[2] += dt; z[3] *= Math.exp(-dt * 0.7); } else z[3] = 0; });
-    if (opening) world = Math.min(1, world + dt / 1.5); else if (world > 0) { world = Math.max(0, world - dt / 1.05); if (still) world = 0; if (world === 0) { $('#world').hidden = true; cold && cold.run(false); } }
-    const covered = opening && world >= 1, gone = go >= 1;
-    portal.run(!covered && !gone); $('#c-portal').style.visibility = gone ? 'hidden' : 'visible'; valley.run(!covered && (go > 0 || (clock > 4 && !valley.shown)));
-    if (still) { portal.once(); valley.once(); cold && cold.once(); }
-    $('.enter').style.opacity = (still ? 1 : smooth(5.4, 7, clock + (y > 0.02 ? 9 : 0))) * (1 - smooth(0.30, 0.60, y)); $('.opening').style.opacity = smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)); $('.film').style.opacity = 1 - smooth(top.under - 1.0, top.under - 0.72, y);
+    if (opening) { if (flat || has('film')) world = Math.min(1, world + dt / 1.5); } else if (world > 0) { world = Math.max(0, world - dt / 1.05); if (world === 0) $('#world').hidden = true; }
+    if (opening || world > 0) { inside = opening ? inside + dt : 0; sway += dt; pan += (panTo - pan) * Math.min(1, dt * 3); if (!drag) panTo = clamp(panTo + dt * 0.0035 * dir * (calm.matches ? 0.5 : 1)); if (panTo >= 1) dir = -1; if (panTo <= 0) dir = 1; }
+
+    /* draw it */
+    if (!flat && has('ring') && (!been || has('valley'))) {
+      const river = go > 0 && has('valley'), mode = world >= 1 ? 'film' : river ? 'valley' : 'ring';
+      G.open(mode, now); if (world < 1) { if (river) { let part = null; if (go < solid() && !calm.matches) { G.wipe(); const z = zoomAt(go) * 1.12 / (2 * ringHalf()), a = vw / vh; part = [0.5 - z, 1 - ringAt() - z * a, 2 * z, 2 * z * a]; } G.draw('valley', false, valley, part); } if (go < 1) { if (!river) G.wipe(); G.draw('portal', river, ring); } } if (world > 0 && has('film')) G.draw('film', world < 1, film); G.close();
+      if (!shown) { shown = true; $('#c').classList.add('live'); const q = idle.sort((a, b) => a - b)[1]; if (idle.length > 7 && q > 26) G.held = q; }   // slow before there was anything to draw: the browser is holding the page back
+      if (tall() !== (shape === 'tall') && !turning && has('valley')) { turning = true; const s = cut(); G.swap([wall(s), ...rock(s)], () => { shape = s; turning = false; }); }
+    } else if (shown && !flat) { shown = false; $('#c').classList.remove('live'); }
+    if (flat) { shown = false; $('#c').classList.remove('live'); Loops.show(world > 0.5 ? 'inside' : y < (Loops.now === 'ring' ? 0.50 : 0.47) ? 'ring' : y < top.elouise - 0.8 ? 'valley' : y < top.under - 0.45 ? 'elouise' : y < top.sky - 0.55 ? 'under' : 'end', clock, goal); }
+
+    /* the words, and what can be touched */
+    const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.24, 0.52, y)))); css('.enter', 'visibility', y > 0.54 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
+    css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y)))); css('footer', 'opacity', n3(smooth(top.sky - 0.75, top.sky - 0.2, y)));
     doc.classList.toggle('past', y > 1.25); doc.classList.toggle('end', y > top.sky - 0.6); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
-    const near = y > top.under - 0.7 && y < top.sky - 0.6, slabAt = picRect();
-    forms.forEach((b, i) => { const u = under[i], p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]), hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05, vis = near && !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
-    if (y > top.valley && !cold) buildCold();
-    requestAnimationFrame(tick);
+    const near = y > top.under - 0.7 && y < top.sky - 0.6 && !flat && !opening, slabAt = near && picRect();
+    forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
   };
   requestAnimationFrame(tick);
 
   /* ---- hands ---- */
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((k) => addEventListener(k, () => { first = false; }, { passive: true, capture: true, once: true }));   // from here on, it is somebody moving
   const press = (px, py) => { const w = toLava(px, py); if (!w || y > top.sky - 0.6 || y < 1.2) return; touches[turn++ % 3] = [w[0], w[1], 0, 1]; under.forEach((u, i) => { if (Math.hypot(w[0] - u[0], (w[1] - u[1]) * 0.6) < u[2] * 0.9) stirs[i] = 1; }); Air.heave(0.5); };
-  addEventListener('pointerdown', (e) => { if (opening || e.target.closest('a,button')) return; press(e.clientX, e.clientY); });
+  addEventListener('pointerdown', (e) => { if (opening || (e.target.closest && e.target.closest('a,button'))) return; press(e.clientX, e.clientY); });
   const say = $('#word'); let hush;
   forms.forEach((b, i) => b.addEventListener('click', () => { stirs[i] = 1; const u = under[i]; touches[turn++ % 3] = [u[0], u[1], 0, 0.8]; Air.heave(0.8); const r = b.getBoundingClientRect(); say.textContent = 'Not yet.'; say.style.left = clamp(r.left + r.width / 2, 60, vw - 60) + 'px'; say.style.top = r.top - 4 + 'px'; say.classList.add('up'); clearTimeout(hush); hush = setTimeout(() => say.classList.remove('up'), 2600); }));
 
   /* ---- into the film, and back ---- */
-  const W = $('#world'), door = $('#door'), back = $('#back'); let drag = null, dir = 1;
-  const enter = () => { if (opening) return; buildCold(); from = picRect(); if (from[2] - from[0] < 0.05 || from[1] > 1 || from[3] < 0) from = [0.1, 0.3, 0.9, 0.6]; opening = 1; world = 0; inside = 0; panTo = pan = vw < vh ? 0.27 : 0.5; W.hidden = false; W.classList.remove('in'); cold.run(true); setTimeout(() => opening && W.classList.add('in'), calm.matches ? 0 : 1150); doc.classList.add('inside'); $('main').inert = $('header').inert = true; back.focus({ preventScroll: true }); Air.inside(true); };
+  const W = $('#world'), door = $('#door'), back = $('#back');
+  const enter = () => { if (opening) return; from = picRect(); if (from[2] - from[0] < 0.05 || from[1] > 1 || from[3] < 0) from = [0.1, 0.3, 0.9, 0.6]; opening = 1; inside = 0; panTo = pan = vw < vh ? 0.27 : 0.5; W.hidden = false; W.classList.remove('in'); setTimeout(() => opening && W.classList.add('in'), 1050); doc.classList.add('inside'); $('main').inert = $('header').inert = true; back.focus({ preventScroll: true }); Air.inside(true); };
   const leave = () => { if (!opening) return; opening = 0; from = picRect(); W.classList.remove('in'); doc.classList.remove('inside'); $('main').inert = $('header').inert = false; door.focus({ preventScroll: true }); Air.inside(false); };
   door.addEventListener('click', enter); back.addEventListener('click', leave); addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); if (opening && e.key === 'ArrowRight') panTo = clamp(panTo + 0.12); if (opening && e.key === 'ArrowLeft') panTo = clamp(panTo - 0.12); });
   W.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; drag = [e.clientX, panTo]; W.setPointerCapture(e.pointerId); });
   W.addEventListener('pointermove', (e) => { if (drag) panTo = clamp(drag[1] - (e.clientX - drag[0]) / vw * 1.1); }); ['pointerup', 'pointercancel'].forEach((k) => W.addEventListener(k, () => { drag = null; }));
-  document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault(); const to = t.offsetTop + (t.id === 'valley' ? vh * 0.6 : 0); if (calm.matches) return scrollTo(0, to); const y0 = scrollY, t0 = performance.now(), T = Math.min(8200, 1800 + Math.abs(to - y0) * 3.4); let live = true; const stop = () => { live = false; }; ['wheel', 'touchstart', 'keydown'].forEach((k) => addEventListener(k, stop, { once: true, passive: true })); const step = (n) => { if (!live) return; const k = clamp((n - t0) / T); scrollTo(0, y0 + (to - y0) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }));
-  window.place = { get state() { return { y, clock, lit, word, man, go, rise, cool, world, cam: { ...cam }, valley: [valley.ready, valley.dead, valley.scale], portal: [portal.ready, portal.dead, portal.scale], top }; } };
+  // "Enter", and the name at the top: the page walks itself there. A hand on the page stops it
+  document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+    const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault(); const to = t.offsetTop + (t.id === 'valley' ? vh * 0.6 : 0), y0 = scrollY; if (calm.matches) return scrollTo(0, to);
+    const t0 = performance.now(), T = Math.min(6500, 1500 + Math.abs(to - y0) / vh * 2300); let live = true; const stop = () => { live = false; }, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown']; kinds.forEach((k) => addEventListener(k, stop, { passive: true }));
+    const step = (n) => { const k = clamp((n - t0) / T); if (live) scrollTo(0, y0 + (to - y0) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)); if (live && k < 1) requestAnimationFrame(step); else kinds.forEach((x) => removeEventListener(x, stop)); }; requestAnimationFrame(step);
+  }));
+  window.place = { G, get state() { return { y, goal, clock, lit, word, man, go, rise, cool, world, cam: { ...cam }, flat, every, beat: tickAt, valley: [!flat && has('valley'), !!G.dead, G.scale ? G.scale.valley : 0], portal: [!flat && has('ring'), !!G.dead, G.scale ? G.scale.ring : 0], top }; } };
 })();

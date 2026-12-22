@@ -1,35 +1,41 @@
 /* The three places. The rock was rendered once for each light that falls on it and is lit here, live.
-   The lava is a skin that was simulated: stirred from below, torn, cooling, carried downstream. */
+   The lava is a skin that was simulated: stirred from below, torn, cooling, carried downstream.
+   Each part is only worked out where it can be seen: sky where there is sky, lava where there is lava. */
 window.SCENES = {
 
   /* 1. The ring. Three pictures of one wall: empty, named, and with somebody standing in front of it. */
   portal: `
 uniform sampler2D A,B,C,N,M;                 // empty ring, ring with the name lifted off, the wall and floor behind him, the name, the man
-uniform float hw,cy,zoom,lightup,word,man,go,fade;uniform vec4 mr; // mr: where he stands on screen
-const vec3 GA=vec3(512.5,478.8,248.2),GB=vec3(511.,495.9,278.5),GC=vec3(513.8,626.1,254.);
-vec3 pa(vec2 p){return texture(A,(GA.xy+p*GA.z+.5)/1024.).rgb;}
-vec3 pb(vec2 p){return texture(B,(GB.xy+p*GB.z+.5)/1024.).rgb;}
-vec3 pc(vec2 p){return texture(C,(GC.xy+p*GC.z+.5)/vec2(1024.,1536.)).rgb;}
+uniform float hw,cy,zoom,lightup,word,man,go,fade,solid;uniform vec4 mr;uniform vec3 gc,cs; // mr: where he stands on screen. gc, cs: where the ring is in the picture of the wall, and how big that picture is
+const vec3 GA=vec3(512.5,478.8,248.2),GB=vec3(511.,495.9,278.5);
+vec2 gz;                                      // how much of the picture one pixel covers
+vec3 rd(sampler2D S,vec2 q,vec2 z,float k){return textureGrad(S,q/z,vec2(gz.x*k/z.x,0.),vec2(0.,gz.x*k/z.y)).rgb;}
+vec3 pa(vec2 p){return rd(A,GA.xy+p*GA.z+.5,vec2(1024.),GA.z);}
+vec3 pb(vec2 p){return rd(B,GB.xy+p*GB.z+.5,vec2(1024.),GB.z);}
+vec3 pc(vec2 p){return rd(C,gc.xy+p*gc.z+.5,cs.xy,gc.z);}
 float inside(vec2 p,vec4 b,float f){return smoothstep(0.,f,p.x-b.x)*smoothstep(0.,f,b.y-p.x)*smoothstep(0.,f,p.y-b.z)*smoothstep(0.,f,b.w-p.y);}
-vec3 wall(vec2 p,float w,float m){
-  vec3 c=pc(p)*mix(.42,1.,m)*mix(smoothstep(2.35,1.75,p.y),1.,m);
-  float ia=inside(p,vec4(-2.02,2.02,-1.90,2.14),.42),ib=inside(p,vec4(-1.80,1.80,-1.75,1.86),.38);
-  vec3 a=mix(c,pa(p),ia*(1.-m)),b=mix(a,pb(p),ib*(1.-m));return mix(a,b,w);}
+vec3 wall(vec2 p){
+  vec3 c=pc(p);if(man>=1.)return c;
+  c*=mix(mix(.42,mix(.92,.46,word),cs.z),1.,man)*mix(smoothstep(2.35,1.75,p.y),1.,man);vec3 b=c;
+  float ia=inside(p,vec4(-2.02,2.02,-1.90,2.14),mix(.42,.80,cs.z))*(1.-man),ib=inside(p,vec4(-1.80,1.80,-1.75,1.86),mix(.38,.74,cs.z))*(1.-man);
+  if(ia>0.&&(word<1.||ib<1.))c=mix(c,pa(p),ia);b=c;if(word>0.&&ib>0.)b=mix(c,pb(p),ib);return mix(c,b,word);}
 void main(){
-  vec2 s=vec2((v.x-.5)*2.*hw,(v.y-cy)*2.*hw/asp),p=s/zoom;float r=length(p),an=atan(p.y,p.x)/6.2831853;
+  vec2 s=vec2((v.x-.5)*2.*hw,(v.y-cy)*2.*hw/asp),p=s/zoom;gz=vec2(max(abs(dFdx(p.x)),1e-6),0.);float r=length(p),an=atan(p.y,p.x)/6.2831853;
   // the fire is the fire in the pictures, set moving: carried round the ring in two overlapping passes, licking outward as it goes
   float win=smoothstep(.55,.86,r)*smoothstep(1.62,1.10,r);
-  vec2 tw=(vec2(textureLod(L,p*.17+vec2(t*.011,-t*.017),1.).b,textureLod(L,p*.17+vec2(.37-t*.013,.61-t*.015),1.).b)-.5);
-  vec2 tf=(vec2(textureLod(L,p*.62+vec2(-t*.02,-t*.05),1.).g,textureLod(L,p*.62+vec2(.41+t*.02,.13-t*.045),1.).g)-.5);
-  const float TT=3.4;float f1=fract(t/TT),f2=fract(t/TT+.5);vec2 tn=vec2(-p.y,p.x);vec2 fl=tn*.115+p/max(r,.2)*(-.045)*smoothstep(.90,1.15,r)+vec2(0.,.035)*smoothstep(.8,1.2,r);
-  vec2 wob=win*(tw*.085+tf*.050);
-  vec3 c0=wall(p,word,man),c1=wall(p+win*fl*(f1-.5)*TT+wob,word,man),c2=wall(p+win*fl*(f2-.5)*TT+wob*1.15,word,man);
-  float w2=abs(1.-2.*f1),q1=(1.-w2)*(.06+dot(c1,vec3(.6,.4,0.))),q2=w2*(.06+dot(c2,vec3(.6,.4,0.)));q1*=q1;q2*=q2;vec3 cf=(c1*q1+c2*q2)/(q1+q2+1e-5);
-  float hot=smoothstep(.10,.34,max(c0.r-c0.b*.6,cf.r-cf.b*.6))*win;
+  vec3 c0=wall(p),cf=c0;float hot=0.;
+  if(win>0.){
+    vec2 tw=(vec2(textureLod(L,p*.17+vec2(t*.011,-t*.017),1.).b,textureLod(L,p*.17+vec2(.37-t*.013,.61-t*.015),1.).b)-.5);
+    vec2 tf=(vec2(textureLod(L,p*.62+vec2(-t*.02,-t*.05),1.).g,textureLod(L,p*.62+vec2(.41+t*.02,.13-t*.045),1.).g)-.5);
+    const float TT=3.4;float f1=fract(t/TT),f2=fract(t/TT+.5);vec2 tn=vec2(-p.y,p.x);vec2 fl=tn*.115+p/max(r,.2)*(-.045)*smoothstep(.90,1.15,r)+vec2(0.,.035)*smoothstep(.8,1.2,r);
+    vec2 wob=win*(tw*.085+tf*.050);
+    vec3 c1=wall(p+win*fl*(f1-.5)*TT+wob),c2=wall(p+win*fl*(f2-.5)*TT+wob*1.15);
+    float w2=abs(1.-2.*f1),q1=(1.-w2)*(.06+dot(c1,vec3(.6,.4,0.))),q2=w2*(.06+dot(c2,vec3(.6,.4,0.)));q1*=q1;q2*=q2;cf=(c1*q1+c2*q2)/(q1+q2+1e-5);
+    hot=smoothstep(.10,.34,max(c0.r-c0.b*.6,cf.r-cf.b*.6))*win;}
   vec3 c=mix(c0,cf,hot);float warm=smoothstep(.05,.40,c.r-c.b);
   float fk=.90+.20*(textureLod(L,vec2(an*3.,t*.060),2.).b)+.07*sin(t*2.3+an*19.)*sin(t*3.1)+.24*(bh-.5)+.14*(br-.5);
   c*=mix(1.,fk*1.06,warm);c.g=mix(c.g,min(c.g,c.r*.76+.012),warm);c.b=mix(c.b,min(c.b,c.r*.36+.03),warm);
-  c*=smoothstep(2.75,1.30,abs(p.x))*smoothstep(3.75,3.05,p.y)*mix(1.,smoothstep(2.05,1.35,p.y),smoothstep(.0,.20,go));  // the floor goes from under him first
+  c*=mix(smoothstep(2.75,1.30,abs(p.x)),smoothstep(5.3,3.6,abs(p.x)),cs.z)*smoothstep(3.75,3.05,p.y)*mix(1.,smoothstep(2.05,1.35,p.y),smoothstep(.0,.20,go));  // the floor goes from under him first
   // first there is nothing. It catches at the foot of the ring and runs round
   float q=smoothstep(0.,1.,clamp(lightup*1.75-abs(fract(an-.25+.5)-.5)*1.45,0.,1.)),near=exp(-pow((r-1.)*2.2,2.));
   c*=mix(smoothstep(.25,1.,lightup),q,near);c+=vec3(1.,.62,.22)*near*.5*q*(1.-smoothstep(.0,.35,abs(q-.5)))*smoothstep(1.,.6,lightup);
@@ -39,11 +45,11 @@ void main(){
   c+=vec3(1.,.55,.16)*sp*smoothstep(.8,1.,lightup);
   // the name: poured metal in the lettering of the picture. It comes up white hot and sets to gold
   float sd=-1.;vec2 nu=vec2((p.x+.0)/1.6373+.5,(p.y-.0546)/(1.6373/4.)+.5),gr=vec2(0.);
-  if(nu.x>0.&&nu.x<1.&&nu.y>0.&&nu.y<1.){sd=textureLod(N,nu,0.).r*2.-1.;vec2 e=vec2(1.7/2048.,1.7/512.);gr=vec2(textureLod(N,nu+vec2(e.x,0.),0.).r-textureLod(N,nu-vec2(e.x,0.),0.).r,textureLod(N,nu+vec2(0.,e.y),0.).r-textureLod(N,nu-vec2(0.,e.y),0.).r);}
+  if(word>0.&&man<1.&&nu.x>0.&&nu.x<1.&&nu.y>0.&&nu.y<1.){sd=textureLod(N,nu,0.).r*2.-1.;vec2 e=vec2(1.7/2048.,1.7/512.);gr=vec2(textureLod(N,nu+vec2(e.x,0.),0.).r-textureLod(N,nu-vec2(e.x,0.),0.).r,textureLod(N,nu+vec2(0.,e.y),0.).r-textureLod(N,nu-vec2(0.,e.y),0.).r);}
   float aa=clamp(fwidth(p.x)*30.,.02,.25);
   float un=textureLod(L,p*vec2(.42,.6)+.13,1.).g*.62+textureLod(L,p*1.15+.3,0.).g*.45,born=smoothstep(un-.10,un+.10,word*1.25),out0=smoothstep(un-.08,un+.04,max(man*1.35,go*3.));
   float cov=smoothstep(-aa,aa,sd)*born*(1.-out0);
-  if(cov>0.||sd>-.98){
+  if(sd>-.98){
     vec2 g=gr/(length(gr)+.012);float bev=smoothstep(.96,.05,sd);vec2 toR=normalize(p+vec2(0.,.0001));
     float side=max(dot(g,-toR),0.),tp=max(g.y,0.),bt=max(-g.y,0.);
     vec3 m=textureLod(L,p*vec2(.9,1.6)+vec2(.2,.7),1.).rgb;float brush=.84+.32*m.g;
@@ -55,24 +61,23 @@ void main(){
     c+=vec3(1.,.45,.10)*pow(max(0.,1.+sd),3.)*(1.-smoothstep(-.02,.02,sd))*born*(1.-out0)*(.10+.55*(1.-smoothstep(.5,1.,word)));
     c=mix(c,gd,cov);}
   // through it: the dark in the middle clears first, then the wall goes by
-  float al=1.-smoothstep(.02,.55,go)*smoothstep(1.03,.90,r+.03*(textureLod(L,vec2(an*6.,.3),0.).g-.5));al*=1.-smoothstep(.35,.95,go);al*=1.-fade;
+  float al=1.-smoothstep(.02,.55,go)*smoothstep(1.03,.90,r+.03*(textureLod(L,vec2(an*6.,.3),0.).g-.5));al*=1.-smoothstep(solid,.95,go);al*=1.-fade;
   vec3 glow=max(c-vec3(.10,.07,.06),vec3(0.))*(1.-smoothstep(.55,1.,go))*(1.-fade);
   vec4 o=vec4(max(c*al,glow*(1.-al)),al);
   // him
-  vec2 mu=(v-mr.xy)/(mr.zw-mr.xy);if(man>0.&&mu.x>0.&&mu.x<1.&&mu.y>0.&&mu.y<1.){vec4 m=texture(M,mu);float ma=m.a*smoothstep(0.,1.,man)*(1.-fade);vec3 mc=m.rgb*mix(1.,.90+.35*(fk-.95),smoothstep(.10,.35,m.r-m.b));o=vec4(mc*ma,ma)+o*(1.-ma);}
+  vec2 mu=(v-mr.xy)/(mr.zw-mr.xy),mg=vec2(dFdx(mu.x),dFdy(mu.y));if(man>0.&&mu.x>0.&&mu.x<1.&&mu.y>0.&&mu.y<1.){vec4 m=textureGrad(M,mu,vec2(mg.x,0.),vec2(0.,mg.y));float ma=m.a*smoothstep(0.,.50,man)*(1.-fade);vec3 mc=m.rgb*smoothstep(.22,1.,man)*mix(1.,.90+.35*(fk-.95),smoothstep(.10,.35,m.r-m.b));o=vec4(mc*ma,ma)+o*(1.-ma);}
   o.rgb+=grain()*o.a;O=clamp(o,0.,1.);
 }`,
 
   /* 2. The valley. One river, a quiet mountain, somebody on a rock. */
   valley: `
 uniform sampler2D R1,R2,R3,Q,S,E,M,K,X4,G1,G2;uniform sampler2D W;uniform sampler2DArray T,Y;
-uniform vec4 box,mp;uniform vec3 cam;uniform float ex,rise,cool,film,hush;uniform vec4 U[4];uniform vec4 stir;uniform vec4 touch[3];
+uniform vec4 box,mp;uniform vec3 cam;uniform float ex,rise,cool,film,hush,peak;uniform vec4 U[4];uniform vec4 stir;uniform vec4 touch[3];
 const float CZ=9.,D0=18.,SD=34.,SW=18.258,SH=15.65,SB=.275,DT=.9333,VM=.29844;
 const vec4 PIC=vec4(.05910,.10486,.94090,.88020);const float STY=.45050;
 
 /* the river's own coordinates: metres downstream, metres across, half its width */
-vec4 riv(vec2 P){vec2 g=(P-vec2(-16.5,-11.))/vec2(33.,19.46)*vec2(288.,208.)-.5;vec2 i=floor(g),f=g-i;ivec2 a=ivec2(i),z=ivec2(0),m=ivec2(287,207);
-  return mix(mix(texelFetch(W,clamp(a,z,m),0),texelFetch(W,clamp(a+ivec2(1,0),z,m),0),f.x),mix(texelFetch(W,clamp(a+ivec2(0,1),z,m),0),texelFetch(W,clamp(a+ivec2(1,1),z,m),0),f.x),f.y);}
+vec4 riv(vec2 P){vec4 q=textureLod(W,(P-vec2(-16.5,-11.))/vec2(33.,19.46),0.);return vec4(q.x*4.+q.y,q.z,q.w,0.);}
 vec2 gx,gy;                                    // how the river's coordinates change from pixel to pixel, so it stays sharp at a glancing angle
 float fr(vec2 q,float k,vec2 s){float l=floor(k/3.+.01),c=k-3.*l;vec3 x=textureGrad(T,vec3(q,l),gx*s,gy*s).rgb;return c<.5?x.r:c<1.5?x.g:x.b;}
 vec2 st(vec2 q,float k){return (textureLod(Y,vec3(q,k),0.).rg-.5)*2.*VM*DT/16.;}
@@ -98,57 +103,63 @@ vec3 crust(vec4 r,vec2 u,float d,float extra,out float h){
   h=h>.74?.74+.105*tanh((h-.74)/.105):h;h=clamp(h,0.,.995);
   return textureLod(Q,vec2(h,.5),0.).rgb;}
 
-vec3 slab(vec2 X,out float m,out vec2 uv){uv=vec2(X.x/SW+.5,1.-(X.y-SB)/SH);m=0.;vec3 q=texture(S,clamp(uv,0.,1.)).rgb;if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)return vec3(0.);m=smoothstep(.3,.7,q.b);return vec3(dec(q.r)*.5,dec(q.g),0.);}
 vec2 pic(vec2 uv){return (uv-PIC.xy)/(PIC.zw-PIC.xy);}
 vec3 grade(vec3 s){vec3 e=dec3(s);return e*(.42+.50*e/(e+.12));}
-vec3 still(vec2 f){return grade(texture(E,vec2(f.x,STY+(1.-STY)*f.y)).rgb);}
 vec3 blur(vec2 f,float l){return grade(textureLod(E,vec2(f.x,STY+(1.-STY)*f.y),l).rgb);}
+vec2 gu1,gv1;                                 // how much of the slab one pixel covers
+vec3 onslab(sampler2D S0,vec2 q,vec2 k){return textureGrad(S0,q,gu1*k,gv1*k).rgb;}
 
 void main(){
-  vec2 P0=vec2(cam.x+(v.x-.5)*2.*cam.z,cam.y+(.5-v.y)*2.*cam.z/asp),P=P0;
-  P+=smoothstep(10.,5.,P.y)*smoothstep(-3.,3.,P.y)*.030*(textureLod(L,P*.10+vec2(0.,-t*.035),1.).gb-.5)*vec2(1.,.5);   // the air over it, just
+  vec2 P0=vec2(cam.x+(v.x-.5)*2.*cam.z,cam.y+(.5-v.y)*2.*cam.z/asp),P=P0;float pu=max(abs(dFdx(P0.x)),1e-6); // pu: how much of the view one pixel covers
+  float air=smoothstep(10.,5.,P.y)*smoothstep(-3.,3.,P.y);if(air>0.)P+=air*.030*(textureLod(L,P*.10+vec2(0.,-t*.035),1.).gb-.5)*vec2(1.,.5);   // the air over it, just
   float sink=(1.-rise)*(SH+SB+.6),beat=.83+.14*br+.20*bh;
-  vec2 cu=vec2((P.x-box.x)/(box.y-box.x),(box.w-P.y)/(box.w-box.z)),cc=clamp(cu,.001,.999);float ins=step(0.,cu.y);
-  vec3 m3=texture(R3,cc).rgb;float rock=smoothstep(.22,.78,m3.r)*ins;
+  vec2 cu=vec2((P.x-box.x)/(box.y-box.x),(box.w-P.y)/(box.w-box.z)),cc=clamp(cu,.001,.999);float ins=step(0.,cu.y),pl=max(0.,log2(pu/(box.y-box.x)*float(textureSize(R3,0).x)));
+  vec3 m3=textureLod(R3,cc,pl).rgb;float rock=smoothstep(.22,.78,m3.r)*ins,wet=step(P.y,8.44);
   vec3 c=vec3(0.),hot=vec3(0.);
   float sm=textureLod(L,vec2(P.x*.016+t*.0011,P.y*.022-t*.0021),1.).b*.65+textureLod(L,vec2(P.x*.043-t*.0013,P.y*.052-t*.0052),1.).g*.35;
 
   // the night, and the mountain in it
-  float nk=clamp((25.-P.y)/16.,0.,1.);vec3 night=mix(vec3(.0002,.0062,.0148),vec3(.0008,.0105,.0270),nk*nk)*(.90+.25*sm);
-  vec2 kp=vec2((P.x+2.1)/20.+.498,(368.+(12.75-P.y)*51.2)/720.);
-  float sk0=smoothstep(.0,.35,texture(K,clamp(kp,.002,.998)).b);const float KT=11.;float k1=fract(t/KT),k2=fract(t/KT+.5);vec2 dr=vec2(.045,-.105)*(.4+.9*clamp((.55-kp.y)*1.8,0.,1.));vec2 cv=(vec2(textureLod(L,kp*.9+vec2(0.,t*.006),2.).b,textureLod(L,kp*.9+vec2(.4,.3+t*.005),2.).b)-.5)*.045;
-  vec3 ka=texture(K,clamp(kp-sk0*(dr*(k1-.5)+cv),.002,.998)).rgb,kb=texture(K,clamp(kp-sk0*(dr*(k2-.5)+cv),.002,.998)).rgb,kv=mix(ka,kb,abs(1.-2.*k1));
-  float kin=step(0.,kp.x)*step(kp.x,1.)*step(0.,kp.y)*step(kp.y,1.),veil=mix(1.,min(kv.g*1.25,1.12),kin);
-  vec2 sg=P0*4.2;vec2 si=floor(sg);float se=h1(si+3.);
-  vec3 stars=vec3(.8,.9,1.)*step(.962,se)*smoothstep(.13,.0,length(fract(sg)-.5-.5*(vec2(h1(si+1.),h1(si+2.))-.5)))*(.03+.34*pow(h1(si+7.),6.))*(.6+.4*sin(t*(.6+se*2.)+se*90.))*smoothstep(10.,17.,P.y);
-  c=(night+stars*smoothstep(.75,.98,veil))*veil;
-  vec3 em=vec3(1.,.21,.035)*dec(kv.r)*kin*(.10+.10*br+.05*bh);c+=em;
+  if(wet<.5&&rock<.998){
+    float nk=clamp((25.-P.y)/16.,0.,1.);vec3 night=mix(vec3(.0002,.0062,.0148),vec3(.0008,.0105,.0270),nk*nk)*(.90+.25*sm);
+    vec2 kp=vec2((P.x+2.1)/20.+.498,(368.+(12.75-peak-P.y)*51.2)/720.);vec3 kv=vec3(0.);float veil=1.,kl=max(0.,log2(pu*51.2));
+    if(kp.x>0.&&kp.x<1.&&kp.y>0.&&kp.y<1.){
+      float sk0=smoothstep(.0,.35,textureLod(K,clamp(kp,.002,.998),kl).b);
+      if(sk0>0.){const float KT=11.;float k1=fract(t/KT),k2=fract(t/KT+.5);vec2 dr=vec2(.045,-.105)*(.4+.9*clamp((.55-kp.y)*1.8,0.,1.));vec2 cv=(vec2(textureLod(L,kp*.9+vec2(0.,t*.006),2.).b,textureLod(L,kp*.9+vec2(.4,.3+t*.005),2.).b)-.5)*.045;
+        kv=mix(textureLod(K,clamp(kp-sk0*(dr*(k1-.5)+cv),.002,.998),kl).rgb,textureLod(K,clamp(kp-sk0*(dr*(k2-.5)+cv),.002,.998),kl).rgb,abs(1.-2.*k1));}
+      else kv=textureLod(K,clamp(kp,.002,.998),kl).rgb;
+      veil=min(kv.g*1.25,1.12);}
+    c=night;
+    if(P.y>10.&&veil>.75){vec2 sg=P0*4.2;vec2 si=floor(sg);float se=h1(si+3.);if(se>.962)c+=vec3(.8,.9,1.)*smoothstep(.13,.0,length(fract(sg)-.5-.5*(vec2(h1(si+1.),h1(si+2.))-.5)))*(.03+.34*pow(h1(si+7.),6.))*(.6+.4*sin(t*(.6+se*2.)+se*90.))*smoothstep(10.,17.,P.y)*smoothstep(.75,.98,veil);}
+    c=c*veil+vec3(1.,.21,.035)*dec(kv.r)*(.10+.10*br+.05*bh);}
 
   // the river
-  float d=D0*CZ/max(CZ-P.y,.02);vec2 w=vec2(P.x*d/D0,d);float extra=0.,wake=0.;
-  for(int i=0;i<4;i++){vec2 q=(w-U[i].xy)/U[i].z;float s=i==0?stir.x:i==1?stir.y:i==2?stir.z:stir.w;extra+=exp(-dot(q,q)*1.3)*(.05+.05*sin(t*.31+float(i)*2.)+.42*s);float ny=U[i].y-w.y;extra+=step(.015,U[i].w)*.24*smoothstep(1.2,.7,abs(q.x)*2.)*exp(-max(ny,0.)*1.1)*smoothstep(-1.2,-.2,ny);} // its skin breaks against whatever stands in it
-  for(int i=0;i<3;i++){vec4 z=touch[i];if(z.w>0.){float l=length((w-z.xy)*vec2(1.,.55)),rr=z.z*1.9;extra+=z.w*.42*exp(-l*l*1.1);wake+=z.w*exp(-pow((l-rr)*2.2,2.));}}
-  float foot=length(vec2(max(abs(w.x)-8.6,0.),(w.y-SD)*.8)),moving=smoothstep(0.,.5,rise)*(1.-.75*cool);extra+=(.03+.40*moving)*step(.004,rise)*exp(-foot*.55)+.10*wake;extra+=.20*step(.004,rise)*smoothstep(9.8,9.,abs(w.x))*exp(-max(SD-w.y,0.)*.62)*smoothstep(SD+1.6,SD+.4,w.y);
-  float h=0.,wet=step(P.y,8.44);vec4 rv=riv(min(P,vec2(99.,8.44)));vec2 ru=vec2(rv.x-t*.34,rv.y*pow(3.2/max(rv.z,.5),.15))/16.;gx=dFdx(ru);gy=dFdy(ru);
-  {float gl=max(length(gx),length(gy));float cap=min(1.,.06/max(gl,1e-6));gx*=cap*.72;gy*=cap*.72;}                 // where the coordinates tear, far from the river, do not let it matter
-  vec3 lv=vec3(0.);if(wet*(1.-rock)>.002)lv=crust(rv,ru,w.y,extra,h);
-  float haze=1.-exp(-max(d-26.,0.)/210.);
-  lv=lv*(.86+.20*bh)*(1.-.55*haze);
-  // the only cold light here lies on the skin of the river
-  if(d<SD&&cool>0.&&wet*(1.-rock)>.002){vec2 R=vec2(P.x*SD/D0,CZ*(SD-d)/d+sink);vec2 f=pic(vec2(R.x/SW+.5,1.-(R.y-SB)/SH));float in1=smoothstep(-.05,.06,f.x)*smoothstep(1.05,.94,f.x)*smoothstep(-.05,.06,f.y)*smoothstep(1.05,.94,f.y);
-    float wob=textureLod(L,w*vec2(.21,.07),2.5).g;lv+=blur(clamp(f+vec2((wob-.5)*.05,0.),0.,1.),5.5)*in1*cool*film*smoothstep(.50,.22,h)*(.03+.34*wob*wob)*exp(-(SD-d)*.17);lv+=ICE*.006*cool*film*smoothstep(.50,.22,h)*exp(-foot*.16)*wob;}
-  c=mix(c,lv,wet);float open=wet*(1.-rock);hot=mix(hot,lv,wet)*(1.-rock);
+  float d=D0*CZ/max(CZ-P.y,.02),moving=smoothstep(0.,.5,rise)*(1.-.75*cool),land=wet*(1.-rock);vec2 w=vec2(P.x*d/D0,d);
+  vec4 rv=riv(min(P,vec2(99.,8.44)));vec2 ru=vec2(rv.x-t*.34,rv.y*pow(3.2/max(rv.z,.5),.15))/16.;gx=dFdx(ru);gy=dFdy(ru);
+  if(land>.002){
+    {float gl=max(length(gx),length(gy));float cap=min(1.,.06/max(gl,1e-6));gx*=cap*.72;gy*=cap*.72;}               // where the coordinates tear, far from the river, do not let it matter
+    float extra=0.,wake=0.,h=0.;
+    for(int i=0;i<4;i++){vec2 q=(w-U[i].xy)/U[i].z;float s=i==0?stir.x:i==1?stir.y:i==2?stir.z:stir.w;extra+=exp(-dot(q,q)*1.3)*(.05+.05*sin(t*.31+float(i)*2.)+.42*s);float ny=U[i].y-w.y;extra+=step(.015,U[i].w)*.24*smoothstep(1.2,.7,abs(q.x)*2.)*exp(-max(ny,0.)*1.1)*smoothstep(-1.2,-.2,ny);} // its skin breaks against whatever stands in it
+    for(int i=0;i<3;i++){vec4 z=touch[i];if(z.w>0.){float l=length((w-z.xy)*vec2(1.,.55)),rr=z.z*1.9;extra+=z.w*.42*exp(-l*l*1.1);wake+=z.w*exp(-pow((l-rr)*2.2,2.));}}
+    float foot=length(vec2(max(abs(w.x)-8.6,0.),(w.y-SD)*.8));extra+=(.03+.40*moving)*step(.004,rise)*exp(-foot*.55)+.10*wake;extra+=.20*step(.004,rise)*smoothstep(9.8,9.,abs(w.x))*exp(-max(SD-w.y,0.)*.62)*smoothstep(SD+1.6,SD+.4,w.y);
+    vec3 lv=crust(rv,ru,w.y,extra,h);
+    float haze=1.-exp(-max(d-26.,0.)/210.);
+    lv=lv*(.86+.20*bh)*(1.-.55*haze);
+    // the only cold light here lies on the skin of the river
+    if(d<SD&&cool>0.){vec2 R=vec2(P.x*SD/D0,CZ*(SD-d)/d+sink);vec2 f=pic(vec2(R.x/SW+.5,1.-(R.y-SB)/SH));float in1=smoothstep(-.05,.06,f.x)*smoothstep(1.05,.94,f.x)*smoothstep(-.05,.06,f.y)*smoothstep(1.05,.94,f.y);
+      float wob=textureLod(L,w*vec2(.21,.07),2.5).g,dull=smoothstep(.50,.22,h);if(in1>0.)lv+=blur(clamp(f+vec2((wob-.5)*.05,0.),0.,1.),5.5)*in1*cool*film*dull*(.03+.34*wob*wob)*exp(-(SD-d)*.17);lv+=ICE*.006*cool*film*dull*exp(-foot*.16)*wob;}
+    c=lv;hot=lv*(1.-rock);}
 
   // the ground
-  vec3 r1=texture(R1,cc).rgb,r2=texture(R2,cc).rgb;
-  float dep=exp2(2.3+6.*clamp(m3.g/max(m3.r,.2),0.,1.)),fog=1.-exp(-max(dep-22.,0.)/150.),hi=6.*m3.b/max(m3.r,.2);
-  vec3 near3=vec3(dec(r1.r)*.12*(.90+.20*textureLod(L,vec2(t*.013,.2),3.).b),dec(r1.g)*.06,dec(r1.b)*.03);
-  vec3 rk=lit(dot(near3,vec3(.80,.85+.55*moving,1.))*beat*.92)+NIGHT*(dec(r2.r)*.008*.70+dec(r2.g)*.5*.165)+ICE*dec(r2.b)*.6*.17*cool*film;
-  rk=mix(rk,vec3(.0006,.0076,.0190)*.85,fog);c=mix(c,rk,rock);
+  float dep=exp2(2.3+6.*clamp(m3.g/max(m3.r,.2),0.,1.));
+  if(rock>.002){
+    vec3 r1=textureLod(R1,cc,pl).rgb,r2=textureLod(R2,cc,pl).rgb;float fog=1.-exp(-max(dep-22.,0.)/150.);
+    vec3 near3=vec3(dec(r1.r)*.12*(.90+.20*textureLod(L,vec2(t*.013,.2),3.).b),dec(r1.g)*.06,dec(r1.b)*.03);
+    vec3 rk=lit(dot(near3,vec3(.80,.85+.55*moving,1.))*beat*.92)+NIGHT*(dec(r2.r)*.008*.70+dec(r2.g)*.5*.165)+ICE*dec(r2.b)*.6*.17*cool*film;
+    rk=mix(rk,vec3(.0006,.0076,.0190)*.85,fog);c=mix(c,rk,rock);}
 
   // titles that are still coming up: the broken top of a slab, no more than that yet
-  float front=0.,px=log2(max(fwidth(P0.x),1e-5)*81.6/D0);   // front: the ones that stand nearer than the film does
-  for(int i=0;i<4;i++){vec4 q=U[i];if(q.w<.015)continue;float fi=float(i),s=i==0?stir.x:i==1?stir.y:i==2?stir.z:stir.w,W0=i==0?3.6:i==1?4.3:i==2?3.0:4.4,kk=i==0?.09:i==1?-.07:i==2?.18:-.03,sc=q.z/W0;
+  float front=0.,px=log2(pu*81.6/D0);                 // front: the ones that stand nearer than the film does
+  if(P.y>-1.&&P.y<9.5)for(int i=0;i<4;i++){vec4 q=U[i];if(q.w<.015)continue;float fi=float(i),s=i==0?stir.x:i==1?stir.y:i==2?stir.z:stir.w,W0=i==0?3.6:i==1?4.3:i==2?3.0:4.4,kk=i==0?.09:i==1?-.07:i==2?.18:-.03,sc=q.z/W0;
     vec2 o=vec2(P.x*q.y/D0-q.x,CZ+(P.y-CZ)*q.y/D0)/sc;if(abs(o.x)>2.9||o.y<-1.1||o.y>4.4)continue;float lod=max(0.,px+log2(q.y/sc)),down=(1.-q.w)*2.7-.16*s-.05*sin(t*.19+fi*1.7);
     float lap=.42*(textureLod(L,vec2(o.x*.21+fi*.37,.21+t*.0012),2.).b-.5)+.10*(textureLod(L,vec2(o.x*.55+fi*.13,.57-t*.0021),2.).b-.5),wl=o.y-kk*o.x-lap; // where the lava laps against it
     vec2 uv=vec2((fi+.5+o.x/6.)/4.,(318.5-(o.y+down)*81.6)/384.);float cell=step(.01,uv.y)*step(uv.y,.99);vec3 g=textureLod(X4,clamp(uv,.002,.998),lod).rgb;
@@ -159,36 +170,45 @@ void main(){
     float n5=textureLod(L,vec2(o.x*.33+fi*.31,wl*1.3+t*.0015),1.).g,ft=exp(-abs(wl)*(wl>0.?24.:15.))*smoothstep(.18,.95,base0)*(1.-rock);vec3 fg=textureLod(Q,vec2(.36+.26*smoothstep(.30,.62,n5)+.20*s,.5),0.).rgb*ft*(.12+.75*smoothstep(.28,.60,n5));c+=fg;hot+=fg*(1.-m);}
 
   // the film
-  vec2 X=vec2(P.x*SD/D0,CZ+(P.y-CZ)*SD/D0);
-  if(rise>.004){float m;vec2 u;vec3 s=slab(X+vec2(0.,sink),m,u);
-    float dy=X.y-.70*(textureLod(L,vec2(X.x*.063+.3,.17+t*.0010),2.).b-.5)-.26*(textureLod(L,vec2(X.x*.19+.1,.63-t*.0022),2.).b-.5);   // the lava heaps against it unevenly
-    m*=smoothstep(-.03,.05,dy);vec2 f=pic(u);
+  vec2 X=vec2(P.x*SD/D0,CZ+(P.y-CZ)*SD/D0),u=vec2(X.x/SW+.5,1.-(X.y+sink-SB)/SH),f=pic(u);gu1=vec2(pu*SD/D0/SW,0.);gv1=vec2(0.,pu*SD/D0/SH);
+  if(rise>.004){
+    float hid=(1.-rock*smoothstep(37.,35.4,dep))*(1.-front);                      // what stands in front of it
+    // where the comet's tail can be: in the picture, and out of the top of it
+    vec2 ct=vec2(f.x*1.3269-.4530,.1963-f.y);float ca=dot(ct,vec2(.9270,.3751)),cb=abs(dot(ct,vec2(-.3751,.9270)));vec3 cm=vec3(0.);
     float in3=smoothstep(-.002,.003,f.x)*smoothstep(1.002,.997,f.x)*smoothstep(-.002,.003,f.y)*smoothstep(1.002,.997,f.y);
-    vec3 n1=texture(L,u*vec2(1.4,1.2)).rgb,n2=texture(L,u*vec2(4.3,1.1)+vec2(0.,-t*.030)).rgb;
-    float above=X.y,shed=1.-cool,st0=texture(L,vec2(u.x*6.3,u.y*.55-t*.022)).g*.62+texture(L,vec2(u.x*2.1+.3,u.y*.25-t*.012)).b*.50,drip=smoothstep(.62,.80,st0+shed*.085-.22*cool-.016*above*(1.-shed*.6));
-    vec3 b=lit(s.x*mix(1.7,.62,cool)*beat*exp(-above*mix(.10,.16,cool)))+ICE*s.y*.085*(.3+cool)+vec3(.0026,.0016,.0014);
-    b+=fire(pow(1.-n1.r,5.)*(1.35*shed+.45*exp(-above*.8))*(.10+1.7*n2.g*n2.g));
-    // the picture comes up burning, goes dark, then turns cold
-    float th=clamp(cool*1.55-n1.g*.35-(1.-f.y)*.20,0.,1.);vec3 stl=still(clamp(f,0.,1.));float lum=dot(stl,vec3(.3,.5,.2));
-    vec3 cm=comet(vec2(f.x*1.3269,1.-f.y),vec2(.4530,.8037),vec2(.9270,.3751),1.);
-    stl+=vec3(.86,.95,1.)*(cm.x*.45+cm.y*.50+cm.z*.42)*film;
-    for(int i=0;i<2;i++){float k=float(i);vec2 g=vec2(f.x*1.3269,f.y)*(15.-k*5.)+vec2(sin(f.y*7.+t*.5+k)*.35+t*.5,-t*(1.1+k*.4));vec2 id=floor(g);float e2=h1(id+k*11.);vec2 o=fract(g)-.5+.33*vec2(sin(e2*60.),cos(e2*91.));stl+=vec3(.7,.8,.9)*step(.55,e2)*smoothstep(.055,.0,length(o))*.16;}
-    float well=smoothstep(0.,.045,min(min(f.x,1.-f.x)*1.3,min(f.y,1.-f.y)));stl*=.45+.55*well;
-    // while it is hot the skin of the river is still sliding down its face, and the picture is only a difference in heat
-    float sf=0.;if(cool<.75){float fk=t*.55,f0=mod(floor(fk),15.),ff=fract(fk);vec2 qa=vec2(u.y*.95-t*.030,u.x*.70+.31),qb=vec2(u.y*2.3-t*.055,u.x*2.1+.77);sf=mix(soft(qa,f0,.7),soft(qa,mod(f0+1.,15.),.7),ff)*.62+soft(qb,mod(f0+4.,15.),.6)*.42;}
-    vec3 hotp=texture(Q,vec2(clamp(.13+.40*sf+1.05*lum*(.62+.8*sf),0.,.83),.5)).rgb*1.05;
-    vec3 face=hotp*smoothstep(.52,.12,th)+stl*(1.02+.10*br)*smoothstep(.50,.98,th)+fire(.70*smoothstep(.10,.34,th)*smoothstep(.56,.36,th)*(.25+1.1*n1.g));
-    b=mix(b,face*film+b*(1.-film),in3);b=mix(b,fire(.10+2.5*pow(st0,4.)+.6*n2.g*n2.g*n2.g),drip*(1.-in3*cool)*mix(1.,smoothstep(.496,.506,abs(f.x-.5)),cool)*smoothstep(0.,.05,shed+exp(-above*.9)));
-    float vis=m*(1.-rock*smoothstep(37.,35.4,dep))*(1.-front);c=mix(c,b,vis);hot=mix(hot,b*.8,vis);
-    float n3=textureLod(L,vec2(X.x*.17+.7,dy*.55+t*.0016),1.).g,seam=exp(-abs(dy)*(dy>0.?13.:8.))*(.08+.80*smoothstep(.28,.60,n3)),bloom=exp(-abs(dy)*1.5)*(.05+.60*moving);
-    vec3 sk=(texture(Q,vec2(.36+.28*smoothstep(.30,.62,n3)+.12*moving,.5)).rgb*seam+texture(Q,vec2(.62,.5)).rgb*bloom*(.3+.8*n1.g))*smoothstep(9.9,8.9,abs(X.x))*(1.-rock*smoothstep(37.,35.4,dep))*(1.-front);c+=sk;hot+=sk;
+    if(cool>.2&&(in3>0.||(f.y<.02&&(dot(ct,ct)<3.6||(ca>0.&&ca<7.&&cb<.95+.20*ca)))))cm=comet(vec2(f.x*1.3269,1.-f.y),vec2(.4530,.8037),vec2(.9270,.3751));
+    float m=0.;
+    if(abs(X.x)<9.95&&X.y>-3.4&&u.y>-.02){
+      float dy=X.y-.70*(textureLod(L,vec2(X.x*.063+.3,.17+t*.0010),2.).b-.5)-.26*(textureLod(L,vec2(X.x*.19+.1,.63-t*.0022),2.).b-.5);   // the lava heaps against it unevenly
+      vec3 n1=onslab(L,u*vec2(1.4,1.2),vec2(1.4,1.2));
+      if(u.x>=0.&&u.x<=1.&&u.y>=0.&&u.y<=1.&&dy>-.03){vec3 q=onslab(S,u,vec2(1.));vec2 s=vec2(dec(q.r)*.5,dec(q.g));m=smoothstep(.3,.7,q.b)*smoothstep(-.03,.05,dy);
+        if(m*hid>.002){
+          float above=X.y,shed=1.-cool;vec3 b=vec3(0.);float n2=onslab(L,u*vec2(4.3,1.1)+vec2(0.,-t*.030),vec2(4.3,1.1)).g;
+          if(in3<1.){b=lit(s.x*mix(1.7,.62,cool)*beat*exp(-above*mix(.10,.16,cool)))+ICE*s.y*.085*(.3+cool)+vec3(.0026,.0016,.0014);b+=fire(pow(1.-n1.r,5.)*(1.35*shed+.45*exp(-above*.8))*(.10+1.7*n2*n2));}
+          if(in3>0.){
+            // the picture comes up burning, goes dark, then turns cold
+            float th=clamp(cool*1.55-n1.g*.35-(1.-f.y)*.20,0.,1.);vec2 fc=clamp(f,0.,1.);vec3 stl=grade(textureGrad(E,vec2(fc.x,STY+(1.-STY)*fc.y),gu1/(PIC.zw-PIC.xy),gv1/(PIC.zw-PIC.xy)*(1.-STY)).rgb);float lum=dot(stl,vec3(.3,.5,.2));
+            stl+=vec3(.86,.95,1.)*(cm.x*.45+cm.y*.50+cm.z*.42)*film;
+            if(th>.5)for(int i=0;i<2;i++){float k=float(i);vec2 g=vec2(f.x*1.3269,f.y)*(15.-k*5.)+vec2(sin(f.y*7.+t*.5+k)*.35+t*.5,-t*(1.1+k*.4));vec2 id=floor(g);float e2=h1(id+k*11.);vec2 o=fract(g)-.5+.33*vec2(sin(e2*60.),cos(e2*91.));stl+=vec3(.7,.8,.9)*step(.55,e2)*smoothstep(.055,.0,length(o))*.16;}
+            float well=smoothstep(0.,.045,min(min(f.x,1.-f.x)*1.3,min(f.y,1.-f.y)));stl*=.45+.55*well;
+            vec3 face=stl*(1.02+.10*br)*smoothstep(.50,.98,th);
+            // while it is hot the skin of the river is still sliding down its face, and the picture is only a difference in heat
+            if(th<.57){float fk=t*.55,f0=mod(floor(fk),15.),ff=fract(fk);vec2 qa=vec2(u.y*.95-t*.030,u.x*.70+.31),qb=vec2(u.y*2.3-t*.055,u.x*2.1+.77);float sf=mix(soft(qa,f0,.7),soft(qa,mod(f0+1.,15.),.7),ff)*.62+soft(qb,mod(f0+4.,15.),.6)*.42;
+              face+=textureLod(Q,vec2(clamp(.13+.40*sf+1.05*lum*(.62+.8*sf),0.,.83),.5),0.).rgb*1.05*smoothstep(.52,.12,th)+fire(.70*smoothstep(.10,.34,th)*smoothstep(.56,.36,th)*(.25+1.1*n1.g));}
+            b=mix(b,face*film+b*(1.-film),in3);}
+          if(in3*cool<1.){float st0=onslab(L,vec2(u.x*6.3,u.y*.55-t*.022),vec2(6.3,.55)).g*.62+onslab(L,vec2(u.x*2.1+.3,u.y*.25-t*.012),vec2(2.1,.25)).b*.50,drip=smoothstep(.62,.80,st0+shed*.085-.22*cool-.016*above*(1.-shed*.6));
+            b=mix(b,fire(.10+2.5*pow(st0,4.)+.6*n2*n2*n2),drip*(1.-in3*cool)*mix(1.,smoothstep(.496,.506,abs(f.x-.5)),cool)*smoothstep(0.,.05,shed+exp(-above*.9)));}
+          float vis=m*hid;c=mix(c,b,vis);hot=mix(hot,b*.8,vis);}}
+      // the bright seam where it stands in the river
+      if(X.y<4.&&hid>0.){float n3=textureLod(L,vec2(X.x*.17+.7,dy*.55+t*.0016),1.).g,seam=exp(-abs(dy)*(dy>0.?13.:8.))*(.08+.80*smoothstep(.28,.60,n3)),bloom=exp(-abs(dy)*1.5)*(.05+.60*moving);
+        vec3 sk=(textureLod(Q,vec2(.36+.28*smoothstep(.30,.62,n3)+.12*moving,.5),0.).rgb*seam+textureLod(Q,vec2(.62,.5),0.).rgb*bloom*(.3+.8*n1.g))*smoothstep(9.9,8.9,abs(X.x))*hid;c+=sk;hot+=sk;}}
     // the tail will not stay inside the frame
-    float out1=1.-in3*m;vec3 tl=vec3(.80,.91,1.)*(cm.y*.42+cm.z*.26)*out1*film*smoothstep(.45,1.,cool)*smoothstep(.02,.0,f.y);c+=tl;hot+=tl;
+    if(cm.y+cm.z>0.){vec3 tl=vec3(.80,.91,1.)*(cm.y*.42+cm.z*.26)*(1.-in3*m)*film*smoothstep(.45,1.,cool)*smoothstep(.02,.0,f.y);c+=tl;hot+=tl;}
   }
 
   // him
   vec2 mu=vec2((P0.x-mp.x)/(mp.z-mp.x),(mp.w-P0.y)/(mp.w-mp.y));float ma=0.;
-  if(mu.x>0.&&mu.x<1.&&mu.y>0.&&mu.y<1.){vec4 m=texture(M,mu);ma=m.a;vec3 b=unshow(m.rgb);float rim=smoothstep(.06,.30,m.r-m.b);b=mix(b*vec3(.55,.62,.78),b*(1.1+.5*(bh-.5)),rim);b=mix(b,b*.35,smoothstep(.80,1.,mu.y)*(1.-rim));c=mix(c,b,ma);hot*=1.-ma;}
+  if(mu.x>0.&&mu.x<1.&&mu.y>0.&&mu.y<1.){vec4 m=textureGrad(M,mu,vec2(pu/(mp.z-mp.x),0.),vec2(0.,pu/(mp.w-mp.y)));ma=m.a;vec3 b=unshow(m.rgb);float rim=smoothstep(.06,.30,m.r-m.b);b=mix(b*vec3(.55,.62,.78),b*(1.1+.5*(bh-.5)),rim);b=mix(b,b*.35,smoothstep(.80,1.,mu.y)*(1.-rim));c=mix(c,b,ma);hot*=1.-ma;}
 
 #ifdef GLOW
   O=vec4(sqrt(clamp(hot*ex/6.,0.,1.)),1.);
@@ -220,7 +240,7 @@ void main(){
   float fogn=texture(L,vec2(p.x*.16+t*.007,p.y*.30+t*.0016)).b*.6+texture(L,vec2(p.x*.42+t*.017,p.y*.7)).g*.4;
   float air=smoothstep(.40,.62,p.y)*(1.-smoothstep(2.2,3.6,p.y));
   c*=1.+.42*(fogn-.5)*air;
-  vec3 cm=comet(p,vec2(.4530,.8037),vec2(.9270,.3751),1.);float flick=.88+.12*sin(t*6.1)*sin(t*2.3);
+  vec3 cm=comet(p,vec2(.4530,.8037),vec2(.9270,.3751));float flick=.88+.12*sin(t*6.1)*sin(t*2.3);
   // keep it behind the bone and the trees: only the open sky takes it
   float sky=smoothstep(.70,.80,p.y+.10*step(1.,p.x));c*=mix(1.,.52,smoothstep(.48,1.05,p.y));
   c+=vec3(.84,.94,1.)*(cm.x*.80+cm.y*1.75)*sky*flick*rage+vec3(.52,.74,.95)*cm.z*.95*smoothstep(.25,.75,p.y)*flick*rage;
