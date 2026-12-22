@@ -1,6 +1,12 @@
 {
   "name": "unsolicited",
   "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  // The whole list of addresses. Each deploy sets these, so keep both here.
+  "routes": [
+    { "pattern": "unsolicited.world", "custom_domain": true },
+    { "pattern": "www.unsolicited.world", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./public"
   }

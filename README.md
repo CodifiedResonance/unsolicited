@@ -31,4 +31,5 @@ One named film stands at the front for now. A second needs its own slab and its 
 ## Deploy
 
 Cloudflare Workers static assets, Worker name `unsolicited`. `wrangler.jsonc` serves `public/`.
+It also lists both addresses, with and without www; Cloudflare makes the DNS records from that list.
 There is no build command. The deploy command is `npx wrangler deploy`.
