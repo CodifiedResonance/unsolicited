@@ -2,6 +2,7 @@
 (function () {
   const $ = (s) => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
+  const ramp = (a, b, x) => { const k = clamp((x - a) / (b - a)), e = 0.12; return k < e ? k * k / (2 * e * (1 - e)) : k > 1 - e ? 1 - (1 - k) * (1 - k) / (2 * e * (1 - e)) : (k - e / 2) / (1 - e); };        // straight, with the ends rounded off
   // the sound is put away for now: js/sound.js is still here, it is just not loaded
   const Air = window.Air || { heave() {}, inside() {} };
   const IMG = 'img/', hero = RIVER.hero, doc = document.documentElement;
@@ -20,9 +21,10 @@
   document.querySelectorAll('[data-hero]').forEach((n) => { n.textContent = hero[n.dataset.hero]; }); document.querySelectorAll('[data-line]').forEach((n) => { n.textContent = hero.line[+n.dataset.line]; });
 
   // goal: where the page is scrolled to. y: where the camera has got to. Both in screens
-  let goal = 0, y = 0, first = true, clock = 0, lit = 0, word = 0, man = 0, go = 0, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, stirs = [0, 0, 0, 0];
+  let goal = 0, y = 0, first = true, clock = 0, lit = 0, word = 0, man = 0, go = 0, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, sink = 0, stirs = [0, 0, 0, 0];
   const cam = { x: 0, y: 0, w: 10, peak: 0 }, tall = () => vw / vh < 0.7, touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], finger = matchMedia('(pointer: coarse)');
-  const HOLD = 0.44; // as far as anybody gets before he is standing there and there is somewhere to go
+  // everything on the page hangs off the hand that scrolls it. Nothing here runs ahead of it, lags behind it, or finishes by itself
+  const HOLD = 0.44; let cap = HOLD; // as far as anybody gets before there is somewhere to go
 
   // the ring's own framing: close while it is only a ring, easing back as he appears so he fits, head to boots
   const homeRing = () => { const a = vw / vh; return a < 1 ? [Math.max(1.43, 3.1 * a), 0.415] : [2.62 * a, 0.348]; };
@@ -40,7 +42,8 @@
     let w = Math.exp(mix(Math.log(w0), Math.log(wide), smooth(0, 1, Math.pow(g, 1.25)))), q = (w - w0) / Math.max(1e-4, wide - w0), x = mix(x0, a < 1 ? -0.35 : -1.2, q), z = mix(z0, home, q);
     const e = smooth(top.elouise - 0.6, top.elouise + 1.2, y); w = mix(w, a < 1 ? wide * 0.985 : near, e); z = mix(z, a < 1 ? clamp((title - 0.018 - 0.5) * 2 * h(w) + MZ, 1.7, 3.75) : Math.min(5.45, h(near) - 2.0), e); x = mix(x, a < 1 ? -0.2 : -2.3, e);
     const d = smooth(top.under - 0.95, top.under + 0.15, y); w = mix(w, wide * (a < 1 ? 0.72 : 0.60), d); z = mix(z, a < 1 ? 2.5 : Math.min(1.9, 4.35 - h(wide * 0.60)), d); x = mix(x, a < 1 ? mix(-2.4, 1.6, smooth(top.under - 0.2, top.under + 0.8, y)) : -2.6, d);
-    const u = smooth(top.sky - 0.95, top.sky - 0.05, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 13.6 : 12.6, u * u * (3 - 2 * u));
+    const o = smooth(top.under + 0.45, top.under + 1.15, y); w = mix(w, a < 1 ? wide : near, o); x = mix(x, a < 1 ? -0.2 : -0.9, o); z = mix(z, a < 1 ? 5.3 : h(near) - 2.0, o);      // back out, to watch her go down
+    const u = smooth(top.sky - 0.85, top.sky - 0.04, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 12.4 : 10.6, u);
     if (g > 0.35) { x = clamp(x, -side + w, side - w); if (w >= side) x = 0; z = Math.max(z, low + h(w) - (a < 1 ? 2.05 * e * (1 - d) : 0)); }
     cam.w = w; cam.x = x; cam.y = z;
     cam.peak = a < 1 ? 0 : clamp(12.75 - (home + 0.85 * h(wide)), 0, 1.6) * (1 - e);   // on a short window the mountain sits lower, so there is sky over it
@@ -106,20 +109,24 @@
 
     /* the opening: an empty ring, then its name, then him. Scrolling hurries it; nothing skips it */
     goal = scrollY / vh; if (first && goal > 0.9) { first = false; been = true; clock = 99; }        // back again, half way down, or a link straight to her: he has already been
-    if (flat ? Loops.ready() : has('ring')) clock += Math.min(0.5, real) * (goal > 0.03 ? 2.4 : 1);
+    if (flat ? Loops.ready() : has('ring')) clock += Math.min(0.5, real);
     if (!flat && !been) { if (!has('word')) clock = Math.min(clock, 2.7); if (!has('man')) clock = Math.min(clock, 6.0); }
-    lit = clamp(clock / 2.5); word = smooth(2.7, 4.9, clock); man = smooth(6.0, 8.7, clock);
+    // left alone, it comes up in its own time. Scrolled, it comes up as fast or as slowly as the scrolling
+    { const s = goal / 0.42, w1 = Math.max(smooth(2.7, 4.9, clock), has('word') || flat ? smooth(0.02, 0.45, s) : 0), m1 = Math.max(smooth(6.0, 8.7, clock), has('man') || flat ? smooth(0.42, 1, s) : 0), k = 1 - Math.exp(-dt * 7); lit = Math.max(clamp(clock / 2.5), smooth(0, 0.25, s)); word += (w1 - word) * k; man += (m1 - man) * k; if (w1 === 1 && word > 0.995) word = 1; if (m1 === 1 && man > 0.995) man = 1; if (been) word = man = 1; }
     if (!flat && !warmed && clock > 1 && has('valley')) { warmed = true; look(); G.warm('valley', valley); }
-    if (!flat && warmed && !gauged && clock > 1.3 && go === 0) { gauged = true; const k = [y, rise, cool]; y = top.elouise + 1; rise = 0.9; cool = 1; look(); G.gauge('valley', (set) => { valley(set); set('ex', 1); }, Math.max(tickAt || 16.7, G.held)); [y, rise, cool] = k; look(); }
+    if (!flat && warmed && !gauged && clock > 1.3 && goal < 0.05) { gauged = true; const k = [y, rise, cool]; y = top.elouise + 1; rise = 0.9; cool = 1; look(); G.gauge('valley', (set) => { valley(set); set('ex', 1); }, Math.max(tickAt || 16.7, G.held)); [y, rise, cool] = k; look(); }
 
-    /* the camera follows the page, a moment behind it, and never faster than somebody could walk it */
-    const ready = man >= 1 && (flat || (has('valley') && warmed)), to = Math.min(goal, ready ? 99 : HOLD, flat ? Loops.reach(goal) : 99), way = (to - y) * (1 - Math.exp(-dt / (finger.matches ? 0.055 : 0.115))), most = (y > HOLD - 0.02 && y < 1.66 ? 0.85 : 3.4) * dt;
-    y += clamp(way, -most, most); if (Math.abs(to - y) < 0.0003) y = to;
+    /* the camera is where the page is. Exactly, at every point, up or down */
+    const ready = man > 0.6 && (flat || (has('valley') && warmed)); if (!ready && y <= HOLD) cap = HOLD; else if (cap < 90) { cap += dt * 1.1; if (cap >= goal) cap = 99; }
+    y = Math.min(goal, cap, flat ? Loops.reach(goal) : 99);
     if (been) { y = goal; if (ready) been = false; }        // nothing to walk through: be there
-    go = clamp((y - 0.46) / 1.18); look();
+    go = clamp((y - 0.10) / (top.valley + 0.14)) * man; look();
 
-    const want = hero.risen * smooth(top.elouise - 0.85, top.elouise - 0.05, y); rise += (want - rise) * (1 - Math.exp(-dt * 1.15));
-    const full = rise > hero.risen * 0.80 && want > hero.risen * 0.7; cool = clamp(cool + dt * (full ? 0.24 : -0.5));
+    // up out of the lava as far as the page is scrolled, and no further; and before the end, back down into it
+    sink = ramp(top.under + 1.0, top.sky - 0.30, y);
+    const want = hero.risen * ramp(top.elouise - 0.95, top.elouise + 0.22, y) * (1 - sink); rise += (want - rise) * (1 - Math.exp(-dt * 9)); if (Math.abs(want - rise) < 0.0004) rise = want;
+    const out = rise / hero.risen; cool = Math.min(clamp(cool + dt * (out > 0.9 ? 0.24 : -0.5)), smooth(0.42, 0.94, out));      // it only cools once it is clear, and takes the heat back as it goes under
+    for (let i = 0; i < under.length; i++) U[i * 4 + 3] = under[i][3] * (1 - sink);
     stirs = stirs.map((q) => q * Math.exp(-dt * 0.36)); touches.forEach((z) => { if (z[3] > 0.002) { z[2] += dt; z[3] *= Math.exp(-dt * 0.7); } else z[3] = 0; });
     if (opening) { if (flat || has('film')) world = Math.min(1, world + dt / 1.5); } else if (world > 0) { world = Math.max(0, world - dt / 1.05); if (world === 0) $('#world').hidden = true; }
     if (opening || world > 0) { inside = opening ? inside + dt : 0; sway += dt; pan += (panTo - pan) * Math.min(1, dt * 3); if (!drag) panTo = clamp(panTo + dt * 0.0035 * dir * (calm.matches ? 0.5 : 1)); if (panTo >= 1) dir = -1; if (panTo <= 0) dir = 1; }
@@ -159,7 +166,7 @@
   // "Enter", and the name at the top: the page walks itself there. A hand on the page stops it
   document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault(); const to = t.offsetTop + (t.id === 'valley' ? vh * 0.6 : 0), y0 = scrollY; if (calm.matches) return scrollTo(0, to);
-    const t0 = performance.now(), T = Math.min(6500, 1500 + Math.abs(to - y0) / vh * 2300); let live = true; const stop = () => { live = false; }, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown']; kinds.forEach((k) => addEventListener(k, stop, { passive: true }));
+    const t0 = performance.now(), T = Math.min(9000, 2000 + Math.abs(to - y0) / vh * 2900); let live = true; const stop = () => { live = false; }, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown']; kinds.forEach((k) => addEventListener(k, stop, { passive: true }));
     const step = (n) => { const k = clamp((n - t0) / T); if (live) scrollTo(0, y0 + (to - y0) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)); if (live && k < 1) requestAnimationFrame(step); else kinds.forEach((x) => removeEventListener(x, stop)); }; requestAnimationFrame(step);
   }));
   window.place = { G, get state() { return { y, goal, clock, lit, word, man, go, rise, cool, world, cam: { ...cam }, flat, every, beat: tickAt, valley: [!flat && has('valley'), !!G.dead, G.scale ? G.scale.valley : 0], portal: [!flat && has('ring'), !!G.dead, G.scale ? G.scale.ring : 0], top }; } };
