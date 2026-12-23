@@ -4,6 +4,8 @@
    A name brings a film up to the front. Without one, it stays a broken edge in the flow.
    at: [left/right, distance], in metres from where you stand. w: how wide it is. */
 window.RIVER = {
+  // the way back. Where a mark goes when somebody leaves one: the Formspree address. Until there is one here, nobody is offered it (?mark shows it)
+  word: '',
   since: '2026-12-22',
   creep: 0.0012, // how far everything unnamed climbs each day, on its own, up to `most`
   hero: { id: 'elouise', name: 'Elouise', kind: 'Film', state: 'In development', risen: 0.9, colour: '#ffffff', line: ['We didn’t know it was the end.', 'We just knew the sky had changed.'] },

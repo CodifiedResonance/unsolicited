@@ -22,7 +22,7 @@
 
   // goal: where the page is scrolled to. y: where the camera has got to. Both in screens
   let goal = 0, y = 0, first = true, clock = 0, lit = 0, word = 0, man = 0, go = 0, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, sink = 0, stirs = [0, 0, 0, 0];
-  const cam = { x: 0, y: 0, w: 10, peak: 0 }, tall = () => vw / vh < 0.7, touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], finger = matchMedia('(pointer: coarse)');
+  const cam = { x: 0, y: 0, w: 10, peak: 0 }, tall = () => vw / vh < 0.7, mark = $('#mark'), touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], finger = matchMedia('(pointer: coarse)');
   // everything on the page hangs off the hand that scrolls it. Nothing here runs ahead of it, lags behind it, or finishes by itself
   const HOLD = 0.44; let cap = HOLD; // as far as anybody gets before there is somewhere to go
 
@@ -121,7 +121,7 @@
     /* the camera is where the page is. Exactly, at every point, up or down */
     const ready = man > 0.6 && (flat || (has('valley') && warmed)); if (!ready && y <= HOLD) cap = HOLD; else if (cap < 90) { cap += dt * 1.1; if (cap >= goal) cap = 99; }
     y = Math.min(goal, cap);
-    if (been) { y = goal; if (ready) been = false; }        // nothing to walk through: be there
+    if (been) { y = goal; cap = 99; if (ready) been = false; }        // nothing to walk through: be there
     go = clamp((y - 0.10) / (top.valley + 0.14)) * man; look();
 
     // up out of the lava as far as the page is scrolled, and no further; and before the end, back down into it
@@ -145,6 +145,7 @@
     /* the words, and what can be touched */
     const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.01, 0.16, Math.max(y, Math.min(goal, 0.2)))))); css('.enter', 'visibility', y > 0.17 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
     css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y))));
+    if (!mark.hidden) { const o = smooth(top.sky - 0.34, top.sky - 0.06, y); css('.mark', 'opacity', n3(o)); css('.mark', 'visibility', o < 0.02 ? 'hidden' : 'visible'); }
     doc.classList.toggle('past', y > 1.25); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
     const near = y > top.under - 0.7 && y < top.sky - 0.6 && !opening, slabAt = near && picRect();
     forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
@@ -157,6 +158,23 @@
   addEventListener('pointerdown', (e) => { if (opening || (e.target.closest && e.target.closest('a,button'))) return; press(e.clientX, e.clientY); });
   const say = $('#word'); let hush;
   forms.forEach((b, i) => b.addEventListener('click', () => { stirs[i] = 1; const u = under[i]; touches[turn++ % 3] = [u[0], u[1], 0, 0.8]; Air.heave(0.8); const r = b.getBoundingClientRect(); say.textContent = 'Not yet.'; say.style.left = clamp(r.left + r.width / 2, 60, vw - 60) + 'px'; say.style.top = r.top - 4 + 'px'; say.classList.add('up'); clearTimeout(hush); hush = setTimeout(() => say.classList.remove('up'), 2600); }));
+
+  /* ---- the way back: leave a mark at the river, and hear when something rises ---- */
+  { const lay = mark.querySelector('.lay'), leave = mark.querySelector('.leave'), who = $('#who'), said = mark.querySelector('.said'), KEY = 'unsolicited-mark', kept = (v) => { try { return v ? localStorage.setItem(KEY, v) : localStorage.getItem(KEY); } catch (e) { return null; } }; let sending = false;
+    mark.hidden = !(RIVER.word || /[?&]mark\b/.test(location.search));
+    const done = (t) => { leave.hidden = lay.hidden = true; said.textContent = t; };
+    if (kept() && RIVER.word) done('Your mark is here.');
+    leave.addEventListener('click', () => { leave.hidden = true; lay.hidden = false; leave.setAttribute('aria-expanded', 'true'); who.focus({ preventScroll: true }); });
+    // it goes from the hand into the river, and the river takes it
+    const drop = () => { const a = who.getBoundingClientRect(), u = [1.0, 37], p = toScreen(u[0] * D0 / u[1], CZ - CZ * D0 / u[1]), e = document.createElement('i'), x0 = a.left + 30, y0 = a.top + a.height / 2, land = () => { e.remove(); touches[turn++ % 3] = [u[0], u[1], 0, 1.6]; }; e.id = 'ember'; document.body.append(e);
+      if (!e.animate) return land(); const mid = [(x0 + p[0]) / 2, Math.min(y0, p[1]) - vh * 0.09], f = []; for (let i = 0; i <= 24; i++) { const k = i / 24, q = 1 - k; f.push({ transform: `translate(${q * q * x0 + 2 * q * k * mid[0] + k * k * p[0]}px,${q * q * y0 + 2 * q * k * mid[1] + k * k * p[1]}px) scale(${1.1 - k * 0.45})`, opacity: k < 0.1 ? k * 10 : 1 }); }
+      f.push({ transform: `translate(${p[0]}px,${p[1]}px) scale(7,2.4)`, opacity: 0 }); f.forEach((q, i) => { q.offset = i < 25 ? i / 24 * 0.62 : 1; }); e.animate(f, { duration: calm.matches ? 900 : 2600, easing: 'linear' }).finished.then(land, land); };
+    who.addEventListener('input', () => { said.textContent = ''; });
+    mark.addEventListener('submit', async (ev) => { ev.preventDefault(); if (sending) return; who.value = who.value.trim(); if (!who.value || !who.checkValidity()) { said.textContent = 'That address won\u2019t reach you.'; who.focus({ preventScroll: true }); return; }
+      if (!RIVER.word) { who.blur(); drop(); return done('Marked. (Preview: nothing was sent.)'); }
+      sending = true; mark.classList.add('gone'); said.textContent = '';
+      try { const r = await fetch(RIVER.word, { method: 'POST', body: new FormData(mark), headers: { Accept: 'application/json' } }); if (!r.ok) throw 0; who.blur(); drop(); kept('1'); done('Marked. You\u2019ll get word.'); }
+      catch (e) { said.textContent = 'It didn\u2019t take. Leave it again.'; } sending = false; mark.classList.remove('gone'); }); }
 
   /* ---- into the film, and back ---- */
   const W = $('#world'), door = $('#door'), back = $('#back');

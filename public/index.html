@@ -19,13 +19,13 @@
 <meta name="theme-color" content="#020507">
 <link rel="preload" as="fetch" href="img/ring-blank.jpg" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/barlow-condensed-500.woff2" crossorigin>
-<script defer src="js/films.js?v=181aca2a"></script>
-<script defer src="js/flow.js?v=181aca2a"></script>
-<script defer src="js/engine.js?v=181aca2a"></script>
-<script defer src="js/scenes.js?v=181aca2a"></script>
-<script defer src="js/loops.js?v=181aca2a"></script>
-<script defer src="js/place.js?v=181aca2a"></script>
-<script defer src="js/check.js?v=181aca2a"></script>
+<script defer src="js/films.js?v=c5e22e95"></script>
+<script defer src="js/flow.js?v=c5e22e95"></script>
+<script defer src="js/engine.js?v=c5e22e95"></script>
+<script defer src="js/scenes.js?v=c5e22e95"></script>
+<script defer src="js/loops.js?v=c5e22e95"></script>
+<script defer src="js/place.js?v=c5e22e95"></script>
+<script defer src="js/check.js?v=c5e22e95"></script>
 <style>
 @font-face{font-family:Spectral;src:url(fonts/spectral-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Spectral;src:url(fonts/spectral-500.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -84,6 +84,24 @@ section{position:relative;padding:0 max(20px,env(safe-area-inset-right)) 0 max(2
 #word.up{opacity:1;transform:translate(-50%,-150%)}
 #sky{height:100vh;height:100lvh}
 
+/* the way back: a mark left at the river */
+.mark{position:fixed;left:max(20px,env(safe-area-inset-left));top:57svh;width:min(21rem,calc(100vw - 40px));opacity:0;text-shadow:0 0 12px #000,0 0 3px #000}
+.mark>*{animation:come .9s both}@keyframes come{from{opacity:0}}
+.leave{position:relative;color:var(--gold);font-size:1.12rem;line-height:1;padding:0 0 7px;border-bottom:1px solid rgba(223,174,92,.42);text-shadow:inherit;transition:color .3s}
+.leave::after{content:"";position:absolute;inset:-14px -16px}
+.leave:hover{color:#fff3d6}
+.lay label{display:block;font-size:1.12rem;line-height:1.3;color:var(--bone)}
+.row{display:flex;align-items:center;gap:14px;margin:8px 0 9px;border-bottom:1px solid rgba(223,174,92,.55);transition:border-color .3s}
+.row:focus-within{border-color:#ffcf86}
+.row input{flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:0;outline:0;background:none;color:#fff6e6;font:inherit;font-size:1.12rem;caret-color:var(--ember);pointer-events:auto;text-shadow:inherit}
+.row input::placeholder{color:rgba(236,226,210,.56)}
+.row input:-webkit-autofill{-webkit-text-fill-color:#fff6e6;transition:background-color 99999s}
+.row button{min-height:44px;color:var(--gold);white-space:nowrap}
+.lay small{font-size:.92rem;color:rgba(236,226,210,.74)}
+.said{margin:0;font-size:1.12rem;color:#f6cf9b}.said:not(:empty){margin-top:10px}
+.gone .row button{opacity:.4}
+#ember{position:fixed;z-index:3;left:0;top:0;width:10px;height:10px;margin:-5px;border-radius:50%;pointer-events:none;background:#fff0cf;box-shadow:0 0 8px 3px #ffb257,0 0 34px 12px rgba(255,110,20,.6)}
+
 /* inside the film */
 #world{position:fixed;inset:0;z-index:5;touch-action:pan-y;color:var(--ice);cursor:grab}
 #world:active{cursor:grabbing}
@@ -112,6 +130,7 @@ section{position:relative;padding:0 max(20px,env(safe-area-inset-right)) 0 max(2
   #valley .say{padding-top:14vh;max-width:7em}
   .in-sky,.out,.line{left:max(48px,4vw)}
   .in-sky h2{font-size:clamp(3.6rem,7vw,8rem)}
+  .mark{left:max(48px,4vw);top:58svh}
   .line{right:auto;max-width:min(44rem,60vw);font-size:clamp(1.3rem,2.1vw,2.4rem)}
 }
 @media (max-height:760px) and (max-aspect-ratio:1/1){.film h2{font-size:clamp(4rem,min(22.5vw,12.4vh),11rem)}.film .tags{margin:12px 0 16px}.film{padding-bottom:max(20px,calc(env(safe-area-inset-bottom) + 14px))}}
@@ -150,7 +169,18 @@ section{position:relative;padding:0 max(20px,env(safe-area-inset-right)) 0 max(2
     <button class="under-it" type="button" hidden aria-label="A broken edge far upstream"></button>
   </section>
 
-  <section id="sky" aria-hidden="true"></section>
+  <section id="sky">
+    <form class="mark" id="mark" novalidate hidden>
+      <button class="leave" type="button" aria-expanded="false" aria-controls="lay">Leave a mark</button>
+      <div class="lay" id="lay" hidden>
+        <label for="who">When something rises, we send word.</label>
+        <div class="row"><input id="who" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="your email" required><button type="submit">Leave it</button></div>
+        <small id="terms">One email each time. Nothing else.</small>
+        <input class="vh" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+      </div>
+      <p class="said" role="status"></p>
+    </form>
+  </section>
 </main>
 <p id="word" role="status"></p>
 

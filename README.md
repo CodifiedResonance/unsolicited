@@ -47,6 +47,10 @@ The unnamed shapes climb a little every day by themselves, up to `most`.
 
 One named film stands at the front for now. A second needs its own slab and its own world.
 
+## The way back
+
+At the end of the river somebody can leave a mark: an email address, for word when something rises. It posts to the Formspree address in `word`, at the top of `js/films.js`. While that is empty nobody sees it. `unsolicited.world/?mark#sky` shows it anyway, and sends nothing.
+
 ## See it locally
 
     python3 -m http.server --directory public
