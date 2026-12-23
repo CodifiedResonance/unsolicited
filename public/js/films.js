@@ -9,8 +9,9 @@ window.RIVER = {
   since: '2026-12-22',
   creep: 0.0012, // how far everything unnamed climbs each day, on its own, up to `most`
   hero: { id: 'elouise', name: 'Elouise', kind: 'Film', state: 'In development', risen: 0.9, colour: '#ffffff', line: ['We didn’t know it was the end.', 'We just knew the sky had changed.'] },
+  // the second. Its picture is the thing itself, standing in the river: no frame
+  next: { id: 'footballer', name: 'The Footballer', at: [-1.8, 24.0], w: 7.9, risen: 0.66 },
   under: [
-    { at: [-1.5, 24.4], w: 4.2, risen: 0.62, most: 0.95 },
     { at: [-6.3, 30.0], w: 4.6, risen: 0.70, most: 0.95 },
     { at: [8.0, 47.0], w: 6.0, risen: 0.74, most: 0.95 },
     { at: [11.6, 63.0], w: 7.5, risen: 0.66, most: 0.95 }

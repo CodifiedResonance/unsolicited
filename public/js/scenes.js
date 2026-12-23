@@ -71,7 +71,8 @@ void main(){
 
   /* 2. The valley. One river, a quiet mountain, somebody on a rock. */
   valley: `
-uniform sampler2D R1,R2,R3,Q,S,E,M,K,X4,G1,G2;uniform sampler2D W;uniform sampler2DArray T,Y;
+uniform sampler2D R1,R2,R3,Q,S,E,M,K,X4,G1,G2;uniform sampler2D W,F;uniform sampler2DArray T,Y;
+uniform vec4 fb;uniform vec2 fc;               // The Footballer: where, how far off, how wide, how much of it is out. fc: how cold it has gone, and how hard it has just been touched
 uniform vec4 box,mp;uniform vec3 cam;uniform float ex,rise,cool,film,hush,peak;uniform vec4 U[4];uniform vec4 stir;uniform vec4 touch[3];
 const float CZ=9.,D0=18.,SD=34.,SW=18.258,SH=15.65,SB=.275,DT=.9333,VM=.29844;
 const vec4 PIC=vec4(.05910,.10486,.94090,.88020);const float STY=.45050;
@@ -140,6 +141,7 @@ void main(){
     float extra=0.,wake=0.,h=0.;
     for(int i=0;i<4;i++){vec2 q=(w-U[i].xy)/U[i].z;float s=i==0?stir.x:i==1?stir.y:i==2?stir.z:stir.w;extra+=exp(-dot(q,q)*1.3)*(.05+.05*sin(t*.31+float(i)*2.)+.42*s);float ny=U[i].y-w.y;extra+=step(.015,U[i].w)*.24*smoothstep(1.2,.7,abs(q.x)*2.)*exp(-max(ny,0.)*1.1)*smoothstep(-1.2,-.2,ny);} // its skin breaks against whatever stands in it
     for(int i=0;i<3;i++){vec4 z=touch[i];if(z.w>0.){float l=length((w-z.xy)*vec2(1.,.55)),rr=z.z*1.9;extra+=z.w*.42*exp(-l*l*1.1);wake+=z.w*exp(-pow((l-rr)*2.2,2.));}}
+    if(fb.w>.004){float fx=max(abs(w.x-fb.x)-fb.z*.34,0.),fy=fb.y-w.y;extra+=(.05+.36*(1.-fc.x)*smoothstep(.02,.3,fb.w)+.35*fc.y)*exp(-length(vec2(fx,fy*.8))*.62);}
     float foot=length(vec2(max(abs(w.x)-8.6,0.),(w.y-SD)*.8));extra+=(.03+.40*moving)*step(.004,rise)*exp(-foot*.55)+.10*wake;extra+=.20*step(.004,rise)*smoothstep(9.8,9.,abs(w.x))*exp(-max(SD-w.y,0.)*.62)*smoothstep(SD+1.6,SD+.4,w.y);
     vec3 lv=crust(rv,ru,w.y,extra,h);
     float haze=1.-exp(-max(d-26.,0.)/210.);
@@ -205,6 +207,23 @@ void main(){
     // the tail will not stay inside the frame
     if(cm.y+cm.z>0.){vec3 tl=vec3(.80,.91,1.)*(cm.y*.42+cm.z*.26)*(1.-in3*m)*film*smoothstep(.45,1.,cool)*smoothstep(.02,.0,f.y);c+=tl;hot+=tl;}
   }
+
+  // The Footballer. Two black guards standing in the flow, and everything cut into them still hot
+  if(fb.w>.004){float fk=fb.y/D0;const float FA=1260./1110.;float FH=fb.z*FA;vec2 fx=vec2(P.x*fk-fb.x,CZ+(P.y-CZ)*fk);vec2 fu=vec2(fx.x/fb.z+.5,1.-(fx.y+(1.-fb.w)*FH)/FH);
+    float shed=1.-fc.x;if(abs(fx.x)<fb.z*.75&&fx.y>-2.&&fu.y>-.06){
+      float dy=fx.y-.46*(textureLod(L,vec2(fx.x*.10+.6,.37+t*.0011),2.).b-.5)-.20*(textureLod(L,vec2(fx.x*.31+.2,.83-t*.0023),2.).b-.5),fhid=1.-rock*smoothstep(fb.y+1.5,fb.y,dep);
+      vec2 fg1=vec2(pu*fk/fb.z,0.),fg2=vec2(0.,pu*fk/FH);vec3 q=textureGrad(F,clamp(fu,.002,.998),fg1,fg2).rgb;float inn=step(abs(fu.x-.5),.5)*step(0.,fu.y)*step(fu.y,1.);
+      float fm=smoothstep(.25,.75,q.b)*inn*smoothstep(-.03,.05,dy)*fhid;
+      if(fm>.002){float lum=pow(q.r,2.7),up=max(dy,0.);float n2=textureLod(L,vec2(fu.x*1.9,fu.y*.9-t*.012),1.5).g;
+        vec3 b=vec3(.0007,.0009,.0013)+vec3(.90,.95,1.)*lum*(.09+.15*fc.x);                      // its own light, the colour of ash
+        b+=lit((.022+lum*1.8)*smoothstep(.0,.22,fb.w)*beat*(.08*exp(-up*.42)+.32*exp(-up*1.5))*(1.+.35*shed));                // the river, from underneath
+        float ht=clamp(shed*1.25+.95*fc.y,0.,1.4),low=exp(-up*.95)*smoothstep(.0,.22,fb.w);
+        b+=fire(q.g*q.g*(3.1*ht*(.45+.9*n2)+(.10+.55*low)*(.55+.75*n2)*(.8+.2*br)));                // what is cut into it
+        vec2 r1=vec2(6.1,.55),r2=vec2(2.3,.30);float run=textureGrad(L,vec2(fu.x*r1.x+.13,fu.y*r1.y-t*.020),fg1*r1*1.6,fg2*r1*1.6).g*.62+textureGrad(L,vec2(fu.x*r2.x+.41,fu.y*r2.y-t*.011),fg1*r2,fg2*r2).b*.5;b+=fire(1.5*smoothstep(.67,.86,run+.06*shed-.05*(1.-exp(-up*.6)))*smoothstep(0.,.25,shed));      // and the river still running off it
+        c=mix(c,b,fm);hot=mix(hot,b*.8,fm);}
+      float edge0=smoothstep(.15,.8,textureLod(F,vec2(clamp(fu.x,.002,.998),clamp(1.-(1.-fb.w)-.012,.002,.998)),4.).b)*step(abs(fu.x-.5),.5);
+      float n3=textureLod(L,vec2(fx.x*.24+.4,dy*.6+t*.0016),1.).g,fs=exp(-abs(dy)*(dy>0.?17.:10.))*(.10+.85*smoothstep(.28,.60,n3));
+      vec3 sk=(textureLod(Q,vec2(.36+.28*smoothstep(.30,.62,n3)+.12*shed,.5),0.).rgb*fs+textureLod(Q,vec2(.6,.5),0.).rgb*exp(-abs(dy)*(dy>0.?5.5:1.9))*(.04+.26*shed+.4*fc.y)*(.3+.8*n3))*edge0*fhid;c+=sk;hot+=sk;}}
 
   // him
   vec2 mu=vec2((P0.x-mp.x)/(mp.z-mp.x),(mp.w-P0.y)/(mp.w-mp.y));float ma=0.;

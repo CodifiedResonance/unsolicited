@@ -4,16 +4,18 @@ window.Loops = (function () {
   // what the camera saw. ring: half width and centre height of the picture, in ring radii. plate: the valley, in metres, left right bottom top
   const RING = { wide: { blank: [3.24, .465], word: [3.24, .465], ring: [5.24, .348], near: [2.70, .5] }, tall: { blank: [1.16, .445], word: [1.16, .445], ring: [1.4333, .415], near: [1.35, .5] } };
   const PLATE = { wide: [-15.4, 15.4, -6, 18.33], tall: [-7.5, 7.5, -9.5, 25.05] }, SLAB = [-5.7, 12.5, 11.4], WATER = 4.36, FULL = 0.9, LIFT = 8.748;   // SLAB: left, top, width. LIFT: metres on the plate from under to clear
-  const ORDER = ['blank', 'ring', 'word', 'hot', 'near', 'slab', 'cold', 'inside'], IMG = 'img/', smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
+  // The Footballer, filmed once for both shapes. BOTH: the part of the valley it was filmed in. FOOT: where the river meets it, how much of it is out, metres from under to clear
+  const BOTH = [-4.8, 2.1, 1.2, 7.0], FOOT = 2.25, OUT = 0.66, UP = 6.726, both = (key) => (key === 'guards' || key === 'burning' ? 'both' : shape); let cutter = null, cu = null, outline = null, rocks = null;
+  const ORDER = ['blank', 'ring', 'word', 'hot', 'near', 'slab', 'cold', 'guards', 'burning', 'inside'], IMG = 'img/', smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
   let fine = !!document.createElement('video').canPlayType('video/mp4; codecs="av01.0.05M.10"');   // ten bits hold a dark wall together; eight leave it blotched
   let box = null, cv, g, shape = 'wide', items = {}, him = null, stuck = false, turn = 0, since = 0, w = 1, h = 1, sharp = 1, busy = 0, count = 0, was = '', used = {}, veil = null;
 
   const play = (it) => { if (!it.ok || !it.v.paused) return; const p = it.v.play(); if (p) p.catch((e) => { if (e && e.name === 'NotAllowedError') stuck = true; }); };
   const need = (key) => {
-    if (items[key]) return items[key]; const v = document.createElement('video'), im = new Image(), it = items[key] = { v, im, ok: false, bad: false }; im.src = `${IMG}part-${shape}-${key}.jpg`;
+    if (items[key]) return items[key]; const v = document.createElement('video'), im = new Image(), it = items[key] = { v, im, ok: false, bad: false }; im.src = `${IMG}part-${both(key)}-${key}.jpg`;
     v.muted = v.playsInline = v.loop = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
     // fetched whole and handed over whole: some browsers will only play a file that can be asked for in pieces
-    const get = () => fetch(`parts/${shape}-${key}${fine ? '' : '-h264'}.mp4`).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => new Promise((ok, no) => { v.onloadedmetadata = () => { it.ok = true; ok(); }; v.onerror = () => { if (it.ok) { it.ok = false; it.bad = true; } else no(); }; v.src = URL.createObjectURL(b); v.load(); setTimeout(no, 4000); }));     // some say they can play it, and then say nothing at all
+    const get = () => fetch(`parts/${both(key)}-${key}${fine ? '' : '-h264'}.mp4`).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => new Promise((ok, no) => { v.onloadedmetadata = () => { it.ok = true; ok(); }; v.onerror = () => { if (it.ok) { it.ok = false; it.bad = true; } else no(); }; v.src = URL.createObjectURL(b); v.load(); setTimeout(no, 4000); }));     // some say they can play it, and then say nothing at all
     it.got = get().catch(() => { if (!fine) throw 0; fine = false; return get(); }).catch(() => { it.ok = false; it.bad = true; }); return it;
   };
   const fill = () => { const k = ORDER.find((n) => !items[n]); if (k && box) { const me = items; need(k).got.then(() => { if (me === items) fill(); }); } };
@@ -27,7 +29,7 @@ window.Loops = (function () {
 
   return {
     get shape() { return shape; }, get plate() { return PLATE[shape]; }, get now() { return box ? Object.keys(used).join('+') : ''; }, get kind() { return (fine ? 'AV1' : 'H.264') + (stuck ? ', waiting for a tap' : '') + ', ' + Math.round(sharp * 100) + '% ' + busy.toFixed(1) + ' ms: ' + Object.keys(items).map((k) => k + (items[k].ok ? '' : items[k].bad ? ' missing' : ' coming')).join(', '); },
-    on(s) { turn++; shape = s; box = document.getElementById('loops'); box.style.transition = 'none'; box.style.opacity = 1; items = {}; was = ''; sharp = 1; busy = 0; count = 0; veil = null; since = performance.now(); cv = document.createElement('canvas'); g = cv.getContext('2d', { alpha: false }); box.replaceChildren(cv); box.hidden = false; him = new Image(); him.src = IMG + 'man.webp'; need('blank').got.then(fill); need('ring'); },
+    on(s) { turn++; shape = s; box = document.getElementById('loops'); box.style.transition = 'none'; box.style.opacity = 1; items = {}; was = ''; sharp = 1; busy = 0; count = 0; veil = null; since = performance.now(); cv = document.createElement('canvas'); g = cv.getContext('2d', { alpha: false }); box.replaceChildren(cv); box.hidden = false; him = new Image(); him.src = IMG + 'man.webp'; cutter = document.createElement('canvas'); cu = cutter.getContext('2d'); outline = new Image(); outline.src = IMG + 'part-both-outline.webp'; rocks = new Image(); rocks.src = IMG + `part-${shape}-rocks.webp`; need('blank').got.then(fill); need('ring'); },
     // the live one comes up underneath, and then this goes
     off() { Object.values(items).forEach((i) => i.v.pause()); items = {}; if (!box) return; const b = box, me = ++turn; box = null; b.style.transition = 'opacity .7s .5s'; b.style.opacity = 0; setTimeout(() => { if (me === turn) { b.hidden = true; b.replaceChildren(); } }, 1400); },
     // there is something to show
@@ -36,11 +38,24 @@ window.Loops = (function () {
     draw(s) {
       if (!box) return; const cw = box.clientWidth, ch = box.clientHeight, k = Math.min(1.25, window.devicePixelRatio || 1, 1600 / Math.max(cw, ch)) * sharp, W = Math.max(2, Math.round(cw * k)), H = Math.max(2, Math.round(ch * k));
       // only when something has changed: another frame of film, or a hand on the page
-      let sig = [W, H, s.lit, s.word, s.man, s.go, s.cam.x, s.cam.y, s.cam.w, s.rise, s.cool, s.world].map((x) => (+x).toFixed(4)).join(); Object.keys(used).forEach((n) => { const i = items[n]; if (i) sig += '|' + (i.ok && i.v.readyState > 1 ? Math.floor(i.v.currentTime * 24.001) : i.im.complete); }); if (sig === was) return; was = sig;
+      let sig = [W, H, s.lit, s.word, s.man, s.go, s.cam.x, s.cam.y, s.cam.w, s.rise, s.cool, s.up2, s.cool2, s.up2 > .004 ? s.stir : 0, s.world].map((x) => (+x).toFixed(4)).join(); Object.keys(used).forEach((n) => { const i = items[n]; if (i) sig += '|' + (i.ok && i.v.readyState > 1 ? Math.floor(i.v.currentTime * 24.001) : i.im.complete); }); if (sig === was) return; was = sig;
       const t0 = performance.now(); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; veil = null; } w = W; h = H; used = {}; const a = w / h; g.imageSmoothingQuality = 'low'; blend(); alpha(1); g.fillStyle = '#020507'; g.fillRect(0, 0, w, h);
 
       /* the valley, wherever its camera is */
       const B = PLATE[shape], c = s.cam, X = (x) => ((x - c.x) / (2 * c.w) + .5) * w, Z = (z) => (.5 - (z - c.y) * a / (2 * c.w)) * h, plate = (key) => { const p = pic(key); if (p) lay(p, 0, 0, p[1], p[2], X(B[0]), Z(B[3]), X(B[1]) - X(B[0]), Z(B[2]) - Z(B[3])); };
+      // the second one: its picture slides up from under, cut to its own outline, to the river, and to the rocks that stand in front of it
+      const guards = (al) => {
+        const p = pic('guards'), hot = Math.min(1, 1 - s.cool2 + s.stir), q = hot > .003 ? pic('burning') : null; if (!p || !outline.naturalWidth) return;
+        const x0 = X(BOTH[0]), y0 = Z(BOTH[3]), dw = X(BOTH[1]) - x0, dh = Z(BOTH[2]) - y0, k = Math.min(1, p[1] / dw), cw = Math.ceil(dw * k), ch = Math.ceil(dh * k), m = ch / (BOTH[3] - BOTH[2]), down = (OUT - s.up2) * UP * m, wl = (BOTH[3] - FOOT) * m, r = s.up2 / OUT;
+        if (cutter.width !== cw || cutter.height !== ch) { cutter.width = cw; cutter.height = ch; } const op = (o, a) => { cu.globalCompositeOperation = o; cu.globalAlpha = a; }, behind = () => { if (rocks.naturalWidth) { op('destination-out', 1); cu.drawImage(rocks, 0, 0, cw, ch); } };
+        op('source-over', 1); cu.clearRect(0, 0, cw, ch); cu.drawImage(p[0], 0, down, cw, ch); if (q) { op('source-over', hot); cu.drawImage(q[0], 0, down, cw, ch); }
+        op('destination-in', 1); cu.drawImage(outline, 0, down, cw, ch); behind(); { const f = cu.createLinearGradient(0, wl - .16 * m, 0, wl + .05 * m); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, '#000'); cu.fillStyle = f; cu.fillRect(0, wl - .16 * m, cw, ch); }
+        alpha(al); g.drawImage(cutter, x0, y0, dw, dh);
+        // and the lava round its foot
+        op('source-over', 1); cu.clearRect(0, 0, cw, ch); const ky = p[2] / ch, y1 = Math.floor(wl - .10 * m); cu.drawImage(p[0], 0, y1 * ky, p[1], p[2] - y1 * ky, 0, y1, cw, ch - y1); if (q) { op('source-over', hot); cu.drawImage(q[0], 0, y1 * ky, q[1], q[2] - y1 * ky, 0, y1, cw, ch - y1); } behind(); { op('destination-out', 1); const f = cu.createLinearGradient(0, y1, 0, y1 + .16 * m); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); cu.fillStyle = f; cu.fillRect(0, y1, cw, .16 * m); }
+        blend('lighten'); alpha(al * smooth(0, .2, r)); g.drawImage(cutter, x0, y0, dw, dh);
+        if (hot > .003) { const R = 6 * w / (2 * c.w), gx = X(-1.35), gy = Z(FOOT), f = g.createRadialGradient(gx, gy, 0, gx, gy, R); f.addColorStop(0, 'rgba(255,92,14,.16)'); f.addColorStop(.4, 'rgba(210,58,8,.05)'); f.addColorStop(1, 'rgba(160,30,0,0)'); blend('lighter'); alpha(al * smooth(0, .4, r) * hot); g.fillStyle = f; g.fillRect(gx - R, gy - R * .8, 2 * R, R * 1.6); } blend();
+      };
       const valley = (al) => {
         const cold = smooth(.0, 1, s.cool); if (cold < 1 && alpha(al)) plate('hot');
         const r = s.rise / FULL; if (r > .004 && cold < 1) {
@@ -54,6 +69,7 @@ window.Loops = (function () {
           const R = 9 * w / (2 * c.w), gx = X(0), gy = Z(WATER), q = g.createRadialGradient(gx, gy, 0, gx, gy, R); q.addColorStop(0, 'rgba(255,92,14,.20)'); q.addColorStop(.35, 'rgba(210,58,8,.075)'); q.addColorStop(1, 'rgba(160,30,0,0)'); blend('lighter'); alpha(al * smooth(0, .5, r) * (1 - cold)); g.fillStyle = q; g.fillRect(gx - R, gy - R * .8, 2 * R, R * 1.6); blend();
         }
         if (cold > 0 && alpha(al * cold)) plate('cold');
+        if (s.up2 > .004) guards(al);
       };
 
       /* the ring, and what is in it */

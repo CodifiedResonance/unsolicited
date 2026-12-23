@@ -7,7 +7,7 @@ UNSOLICITED. A film studio out of Leeds, UK. Static site, no build step.
 Everything served lives in `public/`:
 
 - `index.html` is the shell: the words, the styles, the sections you scroll through.
-- `js/films.js` is the manifest: Elouise, and the unnamed shapes in the river.
+- `js/films.js` is the manifest: Elouise, The Footballer (`next`), and the unnamed shapes in the river.
 - `js/place.js` is where you are: the opening, the camera, what rises when, going into a film.
 - `js/scenes.js` draws the three places: the ring, the valley, Elouise's world.
 - `js/engine.js` is the WebGL2 underneath. One canvas. It keeps the picture smooth first and sharp second, and builds everything again if a phone or laptop takes the graphics away.
@@ -32,7 +32,7 @@ Before the end, whatever is standing goes back down into the lava. The last view
 - **Filmed**: no WebGL2, graphics that are only being imitated, or a machine that cannot keep up at the smallest size. The same place and the same scroll, made of filmed parts. AV1 in ten bits, or H.264 (`-h264`) where a browser cannot play that.
 - **Calmer**: a computer set to reduce motion gets the live version at 0.6 speed, and dissolves through the ring where everybody else walks.
 
-If the wall, the camera, the river or Elouise's frame changes, the films and stills need taking again.
+If the wall, the camera, the river, Elouise's frame or the shin pads change, the films and stills need taking again.
 
 ## When somebody says it looks wrong
 
@@ -42,7 +42,7 @@ Open `unsolicited.world/?check` on that machine. A panel in the corner says whet
 
 ## How far up a title has come
 
-Each entry in `js/films.js` has `risen`, from 0 (under the lava) to 1 (clear of it). Elouise is at 0.9.
+Each entry in `js/films.js` has `risen`, from 0 (under the lava) to 1 (clear of it). Elouise is at 0.9. The Footballer is at 0.66: it has no frame, the shin pads themselves stand in the river.
 The unnamed shapes climb a little every day by themselves, up to `most`.
 
 One named film stands at the front for now. A second needs its own slab and its own world.

@@ -13,15 +13,16 @@
   const CUT = [-0.6449, -0.5594, 0.6543, 2.8972], FEET = [0.0087, 2.860];
   const manBox = [MX + (CUT[0] - FEET[0]) * UR, MZ - (CUT[3] - FEET[1]) * UR, MX + (CUT[2] - FEET[0]) * UR, MZ - (CUT[1] - FEET[1]) * UR];
   const days = Math.max(0, (Date.now() - Date.parse(RIVER.since)) / 864e5);
-  const under = RIVER.under.map((u) => [u.at[0], u.at[1], u.w, Math.min(u.most, u.risen + RIVER.creep * days)]), U = new Float32Array(under.flat());
+  const next = RIVER.next, under = [{ at: next.at, w: next.w, most: 0, risen: 0 }, ...RIVER.under].map((u) => [u.at[0], u.at[1], u.w, Math.min(u.most, u.risen + RIVER.creep * days)]), U = new Float32Array(under.flat());
 
   let vh = 1, vw = 1, title = 1; const top = {}; // title: how far down the screen the film's name sits
   const measure = () => { vh = $('#stage').offsetHeight || innerHeight; vw = doc.clientWidth || innerWidth; ['valley', 'elouise', 'under', 'sky'].forEach((k) => { top[k] = document.getElementById(k).offsetTop / vh; }); title = $('.film h2').offsetTop / vh; };
   measure(); addEventListener('resize', measure); addEventListener('load', measure); if (document.fonts) document.fonts.ready.then(measure);
+  document.querySelectorAll('[data-next]').forEach((n) => { n.textContent = next[n.dataset.next]; });
   document.querySelectorAll('[data-hero]').forEach((n) => { n.textContent = hero[n.dataset.hero]; }); document.querySelectorAll('[data-line]').forEach((n) => { n.textContent = hero.line[+n.dataset.line]; });
 
   // goal: where the page is scrolled to. y: where the camera has got to. Both in screens
-  let goal = 0, y = 0, first = true, clock = 0, lit = 0, word = 0, man = 0, go = 0, rise = 0, cool = 0, world = 0, opening = 0, turn = 0, sink = 0, stirs = [0, 0, 0, 0];
+  let goal = 0, y = 0, first = true, clock = 0, lit = 0, word = 0, man = 0, go = 0, rise = 0, cool = 0, up2 = 0, cool2 = 0, world = 0, opening = 0, turn = 0, sink = 0, stirs = [0, 0, 0, 0];
   const cam = { x: 0, y: 0, w: 10, peak: 0 }, tall = () => vw / vh < 0.7, mark = $('#mark'), touches = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], finger = matchMedia('(pointer: coarse)');
   // everything on the page hangs off the hand that scrolls it. Nothing here runs ahead of it, lags behind it, or finishes by itself
   const HOLD = 0.44; let cap = HOLD; // as far as anybody gets before there is somewhere to go
@@ -41,9 +42,9 @@
     const w0 = rw * UR, x0 = MX - FEET[0] * UR, z0 = MZ + FEET[1] * UR + (rc - 0.5) * 2 * h(w0), home = a < 1 ? 5.3 : Math.min(6.0, h(wide) - 2.1);
     let w = Math.exp(mix(Math.log(w0), Math.log(wide), smooth(0, 1, Math.pow(g, 1.25)))), q = (w - w0) / Math.max(1e-4, wide - w0), x = mix(x0, a < 1 ? -0.35 : -1.2, q), z = mix(z0, home, q);
     const e = smooth(top.elouise - 0.6, top.elouise + 1.2, y); w = mix(w, a < 1 ? wide * 0.985 : near, e); z = mix(z, a < 1 ? clamp((title - 0.018 - 0.5) * 2 * h(w) + MZ, 1.7, 3.75) : Math.min(5.45, h(near) - 2.0), e); x = mix(x, a < 1 ? -0.2 : -2.3, e);
-    const d = smooth(top.under - 0.95, top.under + 0.15, y); w = mix(w, wide * (a < 1 ? 0.72 : 0.60), d); z = mix(z, a < 1 ? 2.5 : Math.min(1.9, 4.35 - h(wide * 0.60)), d); x = mix(x, a < 1 ? mix(-2.4, 1.6, smooth(top.under - 0.2, top.under + 0.8, y)) : -2.6, d);
-    const o = smooth(top.under + 0.45, top.under + 1.15, y); w = mix(w, a < 1 ? wide : near, o); x = mix(x, a < 1 ? -0.2 : -0.9, o); z = mix(z, a < 1 ? 5.3 : h(near) - 2.0, o);      // back out, to watch her go down
-    const u = smooth(top.sky - 0.85, top.sky - 0.04, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 12.4 : 10.6, u);
+    // then down to the nearest bend, where the second one is
+    const d = smooth(top.under - 0.15, top.under + 1.35, y), fw = a < 1 ? Math.min(wide * 0.63, 5.0) : Math.max(near * 0.62, 4.9 * a); w = mix(w, fw, d); z = mix(z, 2.75, d); x = mix(x, a < 1 ? next.at[0] * D0 / next.at[1] - 0.05 : next.at[0] * D0 / next.at[1] - fw * 0.30, d);
+    const u = smooth(top.sky - 1.15, top.sky - 0.04, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 12.4 : 10.6, u);
     if (g > 0.35) { x = clamp(x, -side + w, side - w); if (w >= side) x = 0; z = Math.max(z, low + h(w) - (a < 1 ? 2.05 * e * (1 - d) : 0)); }
     if (flat) { const p = Loops.plate; w = Math.min(w, (p[1] - p[0]) / 2, (p[3] - p[2]) / 2 * a); x = clamp(x, p[0] + w, p[1] - w); z = clamp(z, p[2] + h(w), p[3] - h(w)); }      // never past the edge of what was filmed
     cam.w = w; cam.x = x; cam.y = z;
@@ -58,7 +59,7 @@
   // the wall he stands in front of: his picture as it is on a phone, carried on to either side for a wide screen
   const WALL = { tall: [[513.8, 626.1, 254], [1024, 1536, 0]], wide: [[1098.94, 500.78, 203.2], [2195, 1229, 1]] }, wall = (s) => ['C', { url: IMG + (s === 'tall' ? 'ring-man.jpg' : 'ring-wide.jpg'), wrap: 'mirror' }];
   const rock = (s) => [['R1', { url: IMG + s + '-lava.jpg' }], ['R2', { url: IMG + s + '-night.jpg' }], ['R3', { url: IMG + s + '-form.jpg' }]];
-  const NEED = { ring: [['portal'], ['L', 'A', 'C']], word: [['portal'], ['B', 'N']], man: [['portal'], ['M']], valley: [['valley'], ['L', 'M', 'S', 'E', 'K', 'X4', 'R1', 'R2', 'R3', 'T', 'Y', 'W', 'Q']], film: [['film'], ['L', 'E']] };
+  const NEED = { ring: [['portal'], ['L', 'A', 'C']], word: [['portal'], ['B', 'N']], man: [['portal'], ['M']], valley: [['valley'], ['L', 'M', 'S', 'E', 'K', 'X4', 'F', 'R1', 'R2', 'R3', 'T', 'Y', 'W', 'Q']], film: [['film'], ['L', 'E']] };
   if (!G.dead && !G.quiet) NEED.ring[0] = ['portal', 'valley', 'film'];        // a browser that stops the page while it builds: let it do all of that in the dark, before the ring is lit
   const has = (k) => !G.dead && G.has(...NEED[k]);
   let shape = cut(), turning = false, warmed = false, gauged = false, asked = 0;
@@ -69,7 +70,7 @@
     G.shader('portal', SCENES.portal); G.shader('valley', SCENES.valley, true); G.shader('film', SCENES.elouise);
   }, () => { pic('N', 'name.png', { first: true }); pic('B', 'ring-word.jpg', { first: true }); pic('M', 'man.webp', { first: true }); }, () => {
     rock(shape).forEach(([n, s]) => G.picture(n, s)); G.picture('T', { urls: [0, 1, 2, 3, 4].map((i) => IMG + 'skin-' + i + '.jpg'), wrap: 'tile', sharp: true }); G.picture('Y', { url: IMG + 'stir.png', h: 64, wrap: 'tile', mip: false });
-    pic('S', 'slab.jpg'); pic('E', 'elouise.jpg'); pic('K', 'volcano.jpg'); pic('X4', 'shards.jpg'); G.picture('Q', FLOW.heat()); G.picture('W', { later: true }); FLOW.field((f) => G.picture('W', f));
+    pic('S', 'slab.jpg'); pic('E', 'elouise.jpg'); pic('K', 'volcano.jpg'); pic('X4', 'shards.jpg'); pic('F', 'footballer.jpg'); G.picture('Q', FLOW.heat()); G.picture('W', { later: true }); FLOW.field((f) => G.picture('W', f));
   }];
   const more = () => { if (asked === 0 || (asked === 1 && has('ring')) || (asked === 2 && G.has([], ['N', 'B', 'M']))) ask[asked++](); };
   if (!G.dead) more();
@@ -83,7 +84,7 @@
     const r = standing(); set('mr', r[0], r[1], r[2], r[3]);
   };
   const valley = (set) => {
-    const b = BOX[shape]; set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', calm.matches ? 1 : smooth(0.26, 1, go)); set('rise', rise); set('cool', cool); set('film', 1); set('peak', cam.peak);
+    const b = BOX[shape]; set('cam', cam.x, cam.y, cam.w); set('box', b[0], b[1], b[2], b[3]); set('mp', manBox[0], manBox[1], manBox[2], manBox[3]); set('ex', calm.matches ? 1 : smooth(0.26, 1, go)); set('rise', rise); set('cool', cool); set('film', 1); set('fb', next.at[0], next.at[1], next.w, up2); set('fc', cool2, stirs[0]); set('peak', cam.peak);
     set('U', U); set('stir', stirs[0], stirs[1], stirs[2], stirs[3]); set('touch', new Float32Array(touches.flat()));
   };
   let from = [0, 0, 1, 1], pan = 0.3, panTo = 0.3, inside = 0, drag = null, dir = 1, sway = 0;
@@ -125,10 +126,13 @@
     go = clamp((y - 0.10) / (top.valley + 0.14)) * man; look();
 
     // up out of the lava as far as the page is scrolled, and no further; and before the end, back down into it
-    sink = ramp(top.under + 1.0, top.sky - 0.30, y);
+    sink = ramp(top.under - 0.62, top.under + 0.62, y);
     const want = hero.risen * ramp(top.elouise - 0.95, top.elouise + 0.22, y) * (1 - sink); rise += (want - rise) * (1 - Math.exp(-dt * 9)); if (Math.abs(want - rise) < 0.0004) rise = want;
     const out = rise / hero.risen; cool = Math.min(clamp(cool + dt * (out > 0.9 ? 0.24 : -0.5)), smooth(0.42, 0.94, out));      // it only cools once it is clear, and takes the heat back as it goes under
-    for (let i = 0; i < under.length; i++) U[i * 4 + 3] = under[i][3] * (1 - sink);
+    // the river has one at a time: she goes under, and then the second one comes up. It goes back the same way
+    const end = ramp(top.sky - 1.45, top.sky - 0.30, y), w2 = next.risen * ramp(top.under + 0.35, top.under + 1.75, y) * (1 - end); up2 += (w2 - up2) * (1 - Math.exp(-dt * 9)); if (Math.abs(w2 - up2) < 0.0003) up2 = w2;
+    const o2 = up2 / next.risen; cool2 = Math.min(clamp(cool2 + dt * (o2 > 0.9 ? 0.20 : -0.5)), smooth(0.5, 0.96, o2));
+    for (let i = 1; i < under.length; i++) U[i * 4 + 3] = under[i][3] * (1 - end);
     stirs = stirs.map((q) => q * Math.exp(-dt * 0.36)); touches.forEach((z) => { if (z[3] > 0.002) { z[2] += dt; z[3] *= Math.exp(-dt * 0.7); } else z[3] = 0; });
     if (opening) { if (flat || has('film')) world = Math.min(1, world + dt / 1.5); } else if (world > 0) { world = Math.max(0, world - dt / 1.05); if (world === 0) $('#world').hidden = true; }
     if (opening || world > 0) { inside = opening ? inside + dt : 0; sway += dt; pan += (panTo - pan) * Math.min(1, dt * 3); if (!drag) panTo = clamp(panTo + dt * 0.0035 * dir * (calm.matches ? 0.5 : 1)); if (panTo >= 1) dir = -1; if (panTo <= 0) dir = 1; }
@@ -140,15 +144,16 @@
       if (!shown) { shown = true; $('#c').classList.add('live'); const q = idle.sort((a, b) => a - b)[1]; if (idle.length > 7 && q > 26) G.held = q; }   // slow before there was anything to draw: the browser is holding the page back
       if (tall() !== (shape === 'tall') && !turning && has('valley')) { turning = true; const s = cut(); G.swap([wall(s), ...rock(s)], () => { shape = s; turning = false; }); }
     } else if (shown && !flat) { shown = false; $('#c').classList.remove('live'); }
-    if (flat) { if (Loops.shape !== cut()) Loops.on(cut()); shown = false; $('#c').classList.remove('live'); if (Loops.ready() || clock > 0) Loops.draw({ lit, word, man, go, zoom: calm.matches ? 1 : zoomAt(go), hw: ringHalf(), cy: ringAt(), solid: solid() + 0.01, cam, rise, cool, world, from, him: standing(), calm: calm.matches }); }
+    if (flat) { if (Loops.shape !== cut()) Loops.on(cut()); shown = false; $('#c').classList.remove('live'); if (Loops.ready() || clock > 0) Loops.draw({ lit, word, man, go, zoom: calm.matches ? 1 : zoomAt(go), hw: ringHalf(), cy: ringAt(), solid: solid() + 0.01, cam, rise, cool, up2, cool2, stir: stirs[0], world, from, him: standing(), calm: calm.matches }); }
 
     /* the words, and what can be touched */
     const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.01, 0.16, Math.max(y, Math.min(goal, 0.2)))))); css('.enter', 'visibility', y > 0.17 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
-    css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y))));
+    css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('#elouise .film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y))));
+    { const o = smooth(top.under + 0.85, top.under + 1.5, y) * (1 - smooth(top.sky - 1.45, top.sky - 1.1, y)); css('.film.two', 'opacity', n3(o)); }
     if (!mark.hidden) { const o = smooth(top.sky - 0.34, top.sky - 0.06, y); css('.mark', 'opacity', n3(o)); css('.mark', 'visibility', o < 0.02 ? 'hidden' : 'visible'); }
-    doc.classList.toggle('past', y > 1.25); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
+    doc.classList.toggle('past', y > 1.25); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.sky - 1.2);
     const near = y > top.under - 0.7 && y < top.sky - 0.6 && !opening, slabAt = near && picRect();
-    forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
+    forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - (i ? u[3] * u[2] * 0.2 : up2 * u[2] * 0.55)) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
   };
   requestAnimationFrame(tick);
 
@@ -190,5 +195,5 @@
     const t0 = performance.now(), T = Math.min(9000, 2000 + Math.abs(to - y0) / vh * 2900); let live = true; const stop = () => { live = false; }, kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown']; kinds.forEach((k) => addEventListener(k, stop, { passive: true }));
     const step = (n) => { const k = clamp((n - t0) / T); if (live) scrollTo(0, y0 + (to - y0) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)); if (live && k < 1) requestAnimationFrame(step); else kinds.forEach((x) => removeEventListener(x, stop)); }; requestAnimationFrame(step);
   }));
-  window.place = { G, get state() { return { y, goal, clock, lit, word, man, go, rise, cool, world, cam: { ...cam }, flat, every, beat: tickAt, valley: [!flat && has('valley'), !!G.dead, G.scale ? G.scale.valley : 0], portal: [!flat && has('ring'), !!G.dead, G.scale ? G.scale.ring : 0], top }; } };
+  window.place = { G, get state() { return { y, goal, clock, lit, word, man, go, rise, cool, up2, cool2, world, cam: { ...cam }, flat, every, beat: tickAt, valley: [!flat && has('valley'), !!G.dead, G.scale ? G.scale.valley : 0], portal: [!flat && has('ring'), !!G.dead, G.scale ? G.scale.ring : 0], top }; } };
 })();
