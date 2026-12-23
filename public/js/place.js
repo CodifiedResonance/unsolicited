@@ -143,8 +143,8 @@
 
     /* the words, and what can be touched */
     const n3 = (x) => x.toFixed(3); css('.enter', 'opacity', n3(smooth(8.2, 9.6, clock) * (1 - smooth(0.01, 0.16, Math.max(y, Math.min(goal, 0.2)))))); css('.enter', 'visibility', y > 0.17 ? 'hidden' : 'visible'); css('.enter', 'pointerEvents', clock < 8.2 ? 'none' : 'auto');
-    css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y)))); css('footer', 'opacity', n3(smooth(top.sky - 0.75, top.sky - 0.2, y)));
-    doc.classList.toggle('past', y > 1.25); doc.classList.toggle('end', y > top.sky - 0.6); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
+    css('.opening', 'opacity', n3(smooth(1.38, 1.72, y) * (1 - smooth(top.elouise - 1.0, top.elouise - 0.66, y)))); css('.film', 'opacity', n3(smooth(top.elouise - 1.15, top.elouise - 0.35, y) * (1 - smooth(top.under - 1.0, top.under - 0.72, y))));
+    doc.classList.toggle('past', y > 1.25); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.under - 0.5);
     const near = y > top.under - 0.7 && y < top.sky - 0.6 && !opening, slabAt = near && picRect();
     forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - u[3] * u[2] * 0.2) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
   };
@@ -159,6 +159,7 @@
 
   /* ---- into the film, and back ---- */
   const W = $('#world'), door = $('#door'), back = $('#back');
+  W.style.setProperty('--card', RIVER.hero.colour || '#ffffff');
   const enter = () => { if (opening) return; from = picRect(); if (from[2] - from[0] < 0.05 || from[1] > 1 || from[3] < 0) from = [0.1, 0.3, 0.9, 0.6]; opening = 1; inside = 0; panTo = pan = vw < vh ? 0.27 : 0.5; W.hidden = false; W.classList.remove('in'); setTimeout(() => opening && W.classList.add('in'), 1050); doc.classList.add('inside'); $('main').inert = $('header').inert = true; back.focus({ preventScroll: true }); Air.inside(true); };
   const leave = () => { if (!opening) return; opening = 0; from = picRect(); W.classList.remove('in'); doc.classList.remove('inside'); $('main').inert = $('header').inert = false; door.focus({ preventScroll: true }); Air.inside(false); };
   door.addEventListener('click', enter); back.addEventListener('click', leave); addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); if (opening && e.key === 'ArrowRight') panTo = clamp(panTo + 0.12); if (opening && e.key === 'ArrowLeft') panTo = clamp(panTo - 0.12); });

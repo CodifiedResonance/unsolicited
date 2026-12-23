@@ -24,7 +24,7 @@ Nothing loads from anywhere else.
 
 Where the camera is, how far the ring has opened and how far a title is out of the lava all come straight from the scroll position. No easing, no speed limits, no clips that play through. Stop anywhere and it stays there, still burning. Only two things run by themselves: the opening, if nobody touches it, and a title cooling once it is clear.
 
-Before the end, whatever is standing goes back down into the lava. The last view is the volcano, the river and the studio line.
+Before the end, whatever is standing goes back down into the lava. The last view is the volcano and the river, with no words but the name at the top.
 
 ## Who gets what
 

@@ -19,13 +19,13 @@
 <meta name="theme-color" content="#020507">
 <link rel="preload" as="fetch" href="img/ring-blank.jpg" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/barlow-condensed-500.woff2" crossorigin>
-<script defer src="js/films.js?v=56adc46b"></script>
-<script defer src="js/flow.js?v=56adc46b"></script>
-<script defer src="js/engine.js?v=56adc46b"></script>
-<script defer src="js/scenes.js?v=56adc46b"></script>
-<script defer src="js/loops.js?v=56adc46b"></script>
-<script defer src="js/place.js?v=56adc46b"></script>
-<script defer src="js/check.js?v=56adc46b"></script>
+<script defer src="js/films.js?v=e8a37a14"></script>
+<script defer src="js/flow.js?v=e8a37a14"></script>
+<script defer src="js/engine.js?v=e8a37a14"></script>
+<script defer src="js/scenes.js?v=e8a37a14"></script>
+<script defer src="js/loops.js?v=e8a37a14"></script>
+<script defer src="js/place.js?v=e8a37a14"></script>
+<script defer src="js/check.js?v=e8a37a14"></script>
 <style>
 @font-face{font-family:Spectral;src:url(fonts/spectral-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Spectral;src:url(fonts/spectral-500.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -53,7 +53,6 @@ button{background:none;border:0;padding:0;cursor:pointer}
 #loops{z-index:0}#loops canvas{opacity:1;transition:none}
 #stage::after{content:"";position:absolute;inset:auto 0 0;height:58%;background:linear-gradient(transparent,rgba(2,4,6,.50) 55%,rgba(2,4,6,.88));opacity:0;transition:opacity 1.2s}
 .low #stage::after{opacity:1}
-.end #stage::after{opacity:1;height:24%;background:linear-gradient(transparent,rgba(2,4,6,.80) 45%,rgba(2,4,6,.94))}
 
 header{position:fixed;z-index:3;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));pointer-events:none}
 header::before{content:"";position:absolute;inset:0 0 auto;height:112px;background:linear-gradient(rgba(2,5,7,.72),transparent);opacity:0;transition:opacity .8s;pointer-events:none}
@@ -83,9 +82,7 @@ section{position:relative;padding:0 max(20px,env(safe-area-inset-right)) 0 max(2
 .under-it{position:fixed;left:0;top:0;width:84px;height:84px;z-index:2;border-radius:50%}
 #word{position:fixed;z-index:4;margin:0;transform:translate(-50%,-60%);font-size:1.6rem;color:#f6cf9b;text-shadow:0 0 18px rgba(255,110,20,.8),0 0 4px #000;opacity:0;transition:opacity .5s,transform 2.6s cubic-bezier(.1,.7,.2,1);pointer-events:none;white-space:nowrap}
 #word.up{opacity:1;transform:translate(-50%,-150%)}
-#sky{height:100vh;height:100lvh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px))}
-footer{padding-bottom:10px;text-shadow:0 0 12px #000,0 0 3px #000}
-footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;font:500 1.12em/1 "Barlow Condensed",Spectral,sans-serif;letter-spacing:.07em;color:var(--gold)}
+#sky{height:100vh;height:100lvh}
 
 /* inside the film */
 #world{position:fixed;inset:0;z-index:5;touch-action:pan-y;color:var(--ice);cursor:grab}
@@ -95,16 +92,16 @@ footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;fon
 .in-sky{top:max(54px,calc(env(safe-area-inset-top) + 44px))}
 .in-sky h2{color:#f4faff;text-shadow:0 0 60px rgba(10,24,38,.5)}
 .in-sky p{margin:16px 0 0;font-size:1.2rem;text-shadow:0 0 14px rgba(10,20,30,.8)}
-.line{opacity:1;margin:0;top:49.5%;font-size:clamp(1.18rem,5.55vw,2.5rem);line-height:1.34;color:#f6fbff;text-shadow:0 0 22px rgba(8,18,28,.75),0 0 5px rgba(8,18,28,.55)}
+.line{opacity:1;margin:0;bottom:calc(max(22px,calc(env(safe-area-inset-bottom) + 12px)) + 52px + 26px);font-size:clamp(1.18rem,5.55vw,2.5rem);line-height:1.34;color:#f6fbff;text-shadow:0 0 22px rgba(8,18,28,.75),0 0 5px rgba(8,18,28,.55)}
 .line span{display:block;text-wrap:balance;opacity:0;transition:opacity 1.6s}
 .in .line span{opacity:1;transition:opacity 2.6s 1.5s}
 .in .line span+span{transition-delay:4.4s}
 .out{bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px))}
-.out button{pointer-events:auto;min-height:52px;padding:0 26px;border-radius:99px;border:1px solid rgba(255,150,70,.75);background:rgba(16,8,4,.74);color:#ffc089;font-size:1.15rem}
-.out button:hover{background:rgba(60,24,8,.85)}
+.out button{pointer-events:auto;min-height:52px;padding:0 26px;border-radius:99px;border:1px solid currentColor;background:rgba(4,8,12,.34);color:var(--card,#fff);font-size:1.15rem}      /* the way out is in the colour of the film it is in */
+.out button:focus-visible{outline-color:var(--card,#fff);border-radius:99px}
+.out button:hover{background:rgba(255,255,255,.14)}
 @media (min-aspect-ratio:1/1){
   section,header{padding-left:max(48px,4vw);padding-right:max(48px,4vw)}
-  .end #stage::after{opacity:0}footer b{display:inline}
   .low #stage::after{opacity:1;inset:0 auto 0 0;height:auto;width:52%;background:linear-gradient(90deg,rgba(2,4,6,.74),rgba(2,4,6,.42) 55%,transparent)}
   .film{justify-content:center;padding-bottom:0}
   .film h2{font-size:clamp(3.8rem,8.4vw,10rem)}
@@ -112,7 +109,7 @@ footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;fon
   #valley .say{padding-top:14vh;max-width:7em}
   .in-sky,.out,.line{left:max(48px,4vw)}
   .in-sky h2{font-size:clamp(3.6rem,7vw,8rem)}
-  .line{top:44%;right:auto;max-width:min(38rem,42vw);font-size:clamp(1.3rem,2.1vw,2.4rem)}
+  .line{right:auto;max-width:min(44rem,60vw);font-size:clamp(1.3rem,2.1vw,2.4rem)}
 }
 @media (max-height:760px) and (max-aspect-ratio:1/1){.film h2{font-size:clamp(4rem,min(22.5vw,12.4vh),11rem)}.film .tags{margin:12px 0 16px}.film{padding-bottom:max(20px,calc(env(safe-area-inset-bottom) + 14px))}}
 @media (max-height:520px){.film h2,.in-sky h2{font-size:4rem}.tags{margin:10px 0 12px}.in-sky{top:16px}}
@@ -150,16 +147,14 @@ footer p{margin:0;text-wrap:balance}footer b{display:block;margin-bottom:7px;fon
     <button class="under-it" type="button" hidden aria-label="A broken edge far upstream"></button>
   </section>
 
-  <section id="sky">
-    <footer><p><b>UNSOLICITED.</b> A film studio out of Leeds, UK.</p></footer>
-  </section>
+  <section id="sky" aria-hidden="true"></section>
 </main>
 <p id="word" role="status"></p>
 
 <div id="world" role="dialog" aria-modal="true" aria-label="Elouise" hidden>
   <div class="in-sky"><h2 data-hero="name">Elouise</h2><p>Film. In development.</p></div>
   <p class="line"><span data-line="0">We didn’t know it was the end.</span> <span data-line="1">We just knew the sky had changed.</span></p>
-  <div class="out"><button id="back" type="button">Back to the fire</button></div>
+  <div class="out"><button id="back" type="button">Back</button></div>
 </div>
 
 </body>
