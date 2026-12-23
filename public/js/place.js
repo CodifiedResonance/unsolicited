@@ -153,7 +153,7 @@
     if (!mark.hidden) { const o = smooth(top.sky - 0.34, top.sky - 0.06, y); css('.mark', 'opacity', n3(o)); css('.mark', 'visibility', o < 0.02 ? 'hidden' : 'visible'); }
     doc.classList.toggle('past', y > 1.25); doc.classList.toggle('low', y > top.elouise - 0.55 && y < top.sky - 1.2);
     const near = y > top.under - 0.7 && y < top.sky - 0.6 && !opening, slabAt = near && picRect();
-    forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - (i ? u[3] * u[2] * 0.2 : up2 * u[2] * 0.55)) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
+    forms.forEach((b, i) => { let vis = false, p; if (near) { const u = under[i]; p = toScreen(u[0] * D0 / u[1], CZ - (CZ - 0.35 - (i ? u[3] * u[2] * 0.2 : up2 * u[2] * 0.55)) * D0 / u[1]); const hid = u[1] > SD && rise > 0.05 && p[0] / vw > slabAt[0] - 0.05 && p[0] / vw < slabAt[2] + 0.05 && p[1] / vh > slabAt[1] - 0.1 && p[1] / vh < slabAt[3] + 0.05; vis = !hid && (i > 0 || up2 > 0.25) && p[0] > 10 && p[0] < vw - 10 && p[1] > 60 && p[1] < vh - 30; } if (b.hidden === vis) b.hidden = !vis; if (vis) b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; });
   };
   requestAnimationFrame(tick);
 
