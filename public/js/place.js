@@ -45,6 +45,7 @@
     const o = smooth(top.under + 0.45, top.under + 1.15, y); w = mix(w, a < 1 ? wide : near, o); x = mix(x, a < 1 ? -0.2 : -0.9, o); z = mix(z, a < 1 ? 5.3 : h(near) - 2.0, o);      // back out, to watch her go down
     const u = smooth(top.sky - 0.85, top.sky - 0.04, y); w = mix(w, wide, u); x = mix(x, 0, u); z = mix(z, a < 1 ? 12.4 : 10.6, u);
     if (g > 0.35) { x = clamp(x, -side + w, side - w); if (w >= side) x = 0; z = Math.max(z, low + h(w) - (a < 1 ? 2.05 * e * (1 - d) : 0)); }
+    if (flat) { const p = Loops.plate; w = Math.min(w, (p[1] - p[0]) / 2, (p[3] - p[2]) / 2 * a); x = clamp(x, p[0] + w, p[1] - w); z = clamp(z, p[2] + h(w), p[3] - h(w)); }      // never past the edge of what was filmed
     cam.w = w; cam.x = x; cam.y = z;
     cam.peak = a < 1 ? 0 : clamp(12.75 - (home + 0.85 * h(wide)), 0, 1.6) * (1 - e);   // on a short window the mountain sits lower, so there is sky over it
   };

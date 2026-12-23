@@ -26,7 +26,7 @@ window.Loops = (function () {
   ['pointerdown', 'touchend', 'keydown'].forEach((k) => addEventListener(k, () => { if (box) stuck = false; }, { passive: true }));
 
   return {
-    get shape() { return shape; }, get now() { return box ? Object.keys(used).join('+') : ''; }, get kind() { return (fine ? 'AV1' : 'H.264') + (stuck ? ', waiting for a tap' : '') + ', ' + Math.round(sharp * 100) + '% ' + busy.toFixed(1) + ' ms: ' + Object.keys(items).map((k) => k + (items[k].ok ? '' : items[k].bad ? ' missing' : ' coming')).join(', '); },
+    get shape() { return shape; }, get plate() { return PLATE[shape]; }, get now() { return box ? Object.keys(used).join('+') : ''; }, get kind() { return (fine ? 'AV1' : 'H.264') + (stuck ? ', waiting for a tap' : '') + ', ' + Math.round(sharp * 100) + '% ' + busy.toFixed(1) + ' ms: ' + Object.keys(items).map((k) => k + (items[k].ok ? '' : items[k].bad ? ' missing' : ' coming')).join(', '); },
     on(s) { turn++; shape = s; box = document.getElementById('loops'); box.style.transition = 'none'; box.style.opacity = 1; items = {}; was = ''; sharp = 1; busy = 0; count = 0; veil = null; since = performance.now(); cv = document.createElement('canvas'); g = cv.getContext('2d', { alpha: false }); box.replaceChildren(cv); box.hidden = false; him = new Image(); him.src = IMG + 'man.webp'; need('blank').got.then(fill); need('ring'); },
     // the live one comes up underneath, and then this goes
     off() { Object.values(items).forEach((i) => i.v.pause()); items = {}; if (!box) return; const b = box, me = ++turn; box = null; b.style.transition = 'opacity .7s .5s'; b.style.opacity = 0; setTimeout(() => { if (me === turn) { b.hidden = true; b.replaceChildren(); } }, 1400); },
@@ -57,7 +57,7 @@ window.Loops = (function () {
       };
 
       /* the ring, and what is in it */
-      const S = w / (2 * s.hw) * s.zoom, cx = w / 2, cy = s.cy * h, ring = (key, al, mode) => { if (!alpha(al)) return; const [hw, my] = RING[shape][key], p = pic(key); if (!p) return; blend(mode); const pw = 2 * hw * S, ph = pw * p[2] / p[1]; const x0 = cx - pw / 2, y0 = cy - my * ph; lay(p, 0, 0, p[1], p[2], x0, y0, pw, ph); if (x0 > .5 && !mode) { g.drawImage(p[0], 0, 0, 3, p[2], 0, y0, x0 + 1, ph); g.drawImage(p[0], p[1] - 3, 0, 3, p[2], w - x0 - 1, y0, x0 + 1, ph); } blend(); };     // a screen wider than the film: its edge carries on
+      const S = w / (2 * s.hw) * s.zoom, cx = w / 2, cy = s.cy * h, ring = (key, al, mode) => { if (!alpha(al)) return; const [hw, my] = RING[shape][key], p = pic(key); if (!p) return; blend(mode); const pw = 2 * hw * S, ph = pw * p[2] / p[1]; const x0 = cx - pw / 2, y0 = cy - my * ph; lay(p, 0, 0, p[1], p[2], x0, y0, pw, ph); if (y0 > .5 && !mode) lay(p, 0, 0, p[1], 3, x0, 0, pw, y0 + 1); if (x0 > .5 && !mode) { g.drawImage(p[0], 0, 0, 3, p[2], 0, y0, x0 + 1, ph); g.drawImage(p[0], p[1] - 3, 0, 3, p[2], w - x0 - 1, y0, x0 + 1, ph); } blend(); };     // a screen wider than the film: its edge carries on
       if (s.world < 1) {
         if (s.go >= 1) valley(1);
         else if (s.calm) { ring('ring', s.lit); if (s.go > 0) valley(smooth(.15, .85, s.go)); }
